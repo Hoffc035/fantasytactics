@@ -1,0 +1,49 @@
+{
+	"_comment": "The persistent world map. pos is in map pixels (size = [w, h]). A battle node blocks travel past it until its challenge is cleared, and it can only be entered once the challenge's requires are cleared. Towns can recruit (recruit_cost, recruit_level). Camps with test_maps open the test maps. Landmarks give loot_gold once. links are two-way roads.",
+	"size": [1800, 1100],
+	"start": "haven",
+	"max_party": 6,
+	"nodes": [
+		{"id": "haven", "type": "town", "name": "Haven", "pos": [190, 780],
+			"description": "Your home village. Fresh recruits gather at the inn.",
+			"recruit_cost": 400, "recruit_level": 1},
+		{"id": "training", "type": "camp", "name": "Training Grounds", "pos": [150, 540], "test_maps": true,
+			"description": "Practice fields. Fights here use preset units and save nothing."},
+		{"id": "bandits", "type": "battle", "challenge": "bandits", "pos": [440, 700]},
+		{"id": "millbrook", "type": "town", "name": "Millbrook", "pos": [560, 930],
+			"description": "A mill town that suffered under the brigands. Some of its folk will fight for you.",
+			"recruit_cost": 500, "recruit_level": 2},
+		{"id": "hideout", "type": "battle", "challenge": "hideout", "pos": [830, 960]},
+		{"id": "old_shrine", "type": "landmark", "name": "Old Shrine", "pos": [1060, 900], "loot_gold": 300,
+			"description": "A forgotten shrine. The brigands hid their takings here."},
+		{"id": "hold_pass", "type": "battle", "challenge": "hold_pass", "pos": [650, 470]},
+		{"id": "cliffwatch", "type": "town", "name": "Cliffwatch", "pos": [890, 380],
+			"description": "A watchtower town above the pass. Veterans hire on here.",
+			"recruit_cost": 700, "recruit_level": 3},
+		{"id": "greywood", "type": "battle", "challenge": "greywood", "pos": [880, 150]},
+		{"id": "ford", "type": "battle", "challenge": "ford", "pos": [1180, 470]},
+		{"id": "gate", "type": "battle", "challenge": "gate", "pos": [1420, 400]},
+		{"id": "ardent_keep", "type": "town", "name": "Ardent Keep", "pos": [1630, 290],
+			"description": "The keep is yours. More of the world will open from here."}
+	],
+	"links": [
+		["haven", "training"],
+		["haven", "bandits"],
+		["bandits", "millbrook"],
+		["bandits", "hold_pass"],
+		["millbrook", "hideout"],
+		["hideout", "old_shrine"],
+		["hold_pass", "cliffwatch"],
+		["cliffwatch", "greywood"],
+		["cliffwatch", "ford"],
+		["ford", "gate"],
+		["gate", "ardent_keep"]
+	],
+	"decor": [
+		{"type": "river", "width": 26, "points": [[1290, 0], [1230, 230], [1180, 470], [1220, 700], [1320, 1100]]},
+		{"type": "river", "width": 14, "points": [[1210, 640], [1100, 760], [960, 820], [700, 820], [520, 1100]]},
+		{"type": "mountains", "points": [[540, 380], [600, 360], [700, 360], [760, 420], [560, 560], [750, 560], [500, 470], [800, 500], [640, 600], [1000, 260], [1060, 330], [1500, 180], [1560, 120], [1700, 160]]},
+		{"type": "forest", "points": [[300, 640], [340, 820], [520, 610], [760, 120], [820, 220], [960, 100], [1000, 190], [700, 1020], [940, 1040], [1040, 1010], [280, 960], [1460, 640], [1560, 760]]},
+		{"type": "lake", "points": [[300, 300], [380, 260], [440, 320], [400, 400], [310, 390]]}
+	]
+}
