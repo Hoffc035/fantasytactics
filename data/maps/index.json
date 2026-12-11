@@ -1,0 +1,17 @@
+{
+	"_comment": "Load order. maps: every map file. test_maps: shown on the world screen under Test maps.",
+	"maps": [
+		"open_field",
+		"narrow_pass",
+		"river_crossing",
+		"castle_gate",
+		"class_sandbox"
+	],
+	"test_maps": [
+		"open_field",
+		"narrow_pass",
+		"river_crossing",
+		"castle_gate",
+		"class_sandbox"
+	]
+}

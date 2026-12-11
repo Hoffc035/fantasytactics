@@ -1,0 +1,147 @@
+{
+	"id": "class_sandbox",
+	"name": "Class Sandbox",
+	"description": "Every class on both sides, close together, for testing the weapon triangle, ranges, doubling and forecasts.",
+	"rows": [
+		"............",
+		"....f..f....",
+		"............",
+		"..T......V..",
+		"............",
+		"....f..f....",
+		"............",
+		"............"
+	],
+	"player_spawns": [
+		[
+			2,
+			1
+		],
+		[
+			2,
+			2
+		],
+		[
+			2,
+			3
+		],
+		[
+			2,
+			4
+		],
+		[
+			2,
+			5
+		],
+		[
+			2,
+			6
+		]
+	],
+	"player_units": [
+		{
+			"class": "warrior",
+			"pos": [
+				3,
+				1
+			],
+			"level": 1
+		},
+		{
+			"class": "spearman",
+			"pos": [
+				3,
+				2
+			],
+			"level": 1
+		},
+		{
+			"class": "cavalry",
+			"pos": [
+				3,
+				3
+			],
+			"level": 1
+		},
+		{
+			"class": "thief",
+			"pos": [
+				3,
+				4
+			],
+			"level": 1
+		},
+		{
+			"class": "mage",
+			"pos": [
+				2,
+				5
+			],
+			"level": 1
+		},
+		{
+			"class": "archer",
+			"pos": [
+				2,
+				6
+			],
+			"level": 1
+		}
+	],
+	"enemy_units": [
+		{
+			"class": "warrior",
+			"pos": [
+				8,
+				1
+			],
+			"level": 1,
+			"ai": "guard"
+		},
+		{
+			"class": "spearman",
+			"pos": [
+				8,
+				2
+			],
+			"level": 1,
+			"ai": "guard"
+		},
+		{
+			"class": "cavalry",
+			"pos": [
+				8,
+				3
+			],
+			"level": 1,
+			"ai": "guard"
+		},
+		{
+			"class": "thief",
+			"pos": [
+				8,
+				4
+			],
+			"level": 1,
+			"ai": "guard"
+		},
+		{
+			"class": "mage",
+			"pos": [
+				9,
+				5
+			],
+			"level": 1,
+			"ai": "guard"
+		},
+		{
+			"class": "archer",
+			"pos": [
+				9,
+				6
+			],
+			"level": 1,
+			"ai": "guard"
+		}
+	]
+}

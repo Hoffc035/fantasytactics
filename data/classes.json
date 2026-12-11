@@ -1,0 +1,53 @@
+{
+	"_comment": "Placeholder classes. base = level 1 stats, growth = % chance per level, range = [min, max]. Skill trees: data/skill_trees/<id>.tres",
+	"classes": [
+		{
+			"id": "warrior", "name": "Warrior", "letter": "W", "shape": "square",
+			"description": "Axe fighter. Big HP and Strength, poor accuracy and speed. Axes beat lances.",
+			"weapon": "axe", "move": 5, "move_type": "foot", "range": [1, 1],
+			"base":   {"hp": 24, "str": 8, "mag": 0, "skl": 4, "spd": 4, "lck": 3, "def": 5, "res": 1},
+			"growth": {"hp": 85, "str": 55, "mag": 0, "skl": 35, "spd": 30, "lck": 30, "def": 30, "res": 15},
+			"traits": []
+		},
+		{
+			"id": "mage", "name": "Mage", "letter": "M", "shape": "diamond",
+			"description": "Casts fire at range 1-2. Magic damage hits Resistance instead of Defense. Fragile.",
+			"weapon": "tome", "move": 5, "move_type": "foot", "range": [1, 2],
+			"base":   {"hp": 18, "str": 1, "mag": 8, "skl": 5, "spd": 6, "lck": 4, "def": 2, "res": 6},
+			"growth": {"hp": 55, "str": 5, "mag": 60, "skl": 40, "spd": 45, "lck": 35, "def": 15, "res": 50},
+			"traits": []
+		},
+		{
+			"id": "archer", "name": "Archer", "letter": "A", "shape": "triangle",
+			"description": "Shoots at range 2 only, so it can't counter adjacent attackers. Keep it behind the line.",
+			"weapon": "bow", "move": 5, "move_type": "foot", "range": [2, 2],
+			"base":   {"hp": 19, "str": 6, "mag": 0, "skl": 8, "spd": 6, "lck": 3, "def": 3, "res": 2},
+			"growth": {"hp": 65, "str": 45, "mag": 0, "skl": 55, "spd": 45, "lck": 30, "def": 20, "res": 20},
+			"traits": []
+		},
+		{
+			"id": "spearman", "name": "Spearman", "letter": "S", "shape": "pentagon",
+			"description": "Sturdy lance infantry. Lances beat swords, and spears are effective against mounted units.",
+			"weapon": "lance", "move": 5, "move_type": "foot", "range": [1, 1],
+			"base":   {"hp": 22, "str": 7, "mag": 0, "skl": 6, "spd": 5, "lck": 3, "def": 6, "res": 1},
+			"growth": {"hp": 75, "str": 45, "mag": 0, "skl": 45, "spd": 35, "lck": 30, "def": 40, "res": 15},
+			"traits": ["effective_vs_mounted"]
+		},
+		{
+			"id": "cavalry", "name": "Cavalry", "letter": "C", "shape": "circle",
+			"description": "Mounted sword rider with 7 movement. Slowed badly by forest, can't climb mountains or ford rivers.",
+			"weapon": "sword", "move": 7, "move_type": "mounted", "range": [1, 1],
+			"base":   {"hp": 22, "str": 7, "mag": 0, "skl": 6, "spd": 7, "lck": 4, "def": 5, "res": 2},
+			"growth": {"hp": 70, "str": 45, "mag": 0, "skl": 40, "spd": 45, "lck": 35, "def": 30, "res": 20},
+			"traits": []
+		},
+		{
+			"id": "thief", "name": "Thief", "letter": "T", "shape": "star",
+			"description": "Very fast and evasive dagger user that slips through enemy lines (moves through enemy units).",
+			"weapon": "dagger", "move": 6, "move_type": "foot", "range": [1, 1],
+			"base":   {"hp": 17, "str": 4, "mag": 0, "skl": 7, "spd": 11, "lck": 7, "def": 2, "res": 1},
+			"growth": {"hp": 55, "str": 30, "mag": 0, "skl": 50, "spd": 65, "lck": 55, "def": 15, "res": 20},
+			"traits": ["pass"]
+		}
+	]
+}

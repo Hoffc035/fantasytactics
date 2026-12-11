@@ -1,0 +1,29 @@
+; Engine configuration file.
+; Fantasy Tactics (working title) - hex tactics prototype.
+
+config_version=5
+
+[application]
+
+config/name="Fantasy Tactics (working title)"
+config/description="Fire Emblem-style fantasy hex tactics prototype, built on the Frontline Tactics hex rules."
+run/main_scene="res://scenes/world.tscn"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+config/icon="res://icon.svg"
+
+[autoload]
+
+GameData="*res://scripts/autoload/game_data.gd"
+Session="*res://scripts/autoload/session.gd"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"

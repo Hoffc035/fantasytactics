@@ -1,0 +1,199 @@
+[gd_resource type="Resource" script_class="SkillTree" load_steps=15 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_tree.gd" id="1_tree"]
+[ext_resource type="Script" path="res://scripts/data/skill_node.gd" id="2_node"]
+
+[sub_resource type="Resource" id="mage_0_0_0"]
+script = ExtResource("2_node")
+id = &"mage.0.0.0"
+display_name = "Kindling"
+description = "+2 Mag"
+branch = 0
+tier = 0
+cost = 1
+required_level = 2
+requires = Array[StringName]([])
+exclusive_group = &"mage.0.0"
+stat_bonus = {
+"mag": 2
+}
+ability = &""
+
+[sub_resource type="Resource" id="mage_0_0_1"]
+script = ExtResource("2_node")
+id = &"mage.0.0.1"
+display_name = "Focus"
+description = "+3 Skl"
+branch = 0
+tier = 0
+cost = 1
+required_level = 2
+requires = Array[StringName]([])
+exclusive_group = &"mage.0.0"
+stat_bonus = {
+"skl": 3
+}
+ability = &""
+
+[sub_resource type="Resource" id="mage_0_1_0"]
+script = ExtResource("2_node")
+id = &"mage.0.1.0"
+display_name = "Fireball"
+description = "Ability: 1-hex splash damage (not implemented)"
+branch = 0
+tier = 1
+cost = 2
+required_level = 5
+requires = Array[StringName]([&"mage.0.0.0", &"mage.0.0.1"])
+exclusive_group = &"mage.0.1"
+stat_bonus = {}
+ability = &"fireball"
+
+[sub_resource type="Resource" id="mage_0_1_1"]
+script = ExtResource("2_node")
+id = &"mage.0.1.1"
+display_name = "Searing"
+description = "+2 Mag, +1 Spd"
+branch = 0
+tier = 1
+cost = 2
+required_level = 5
+requires = Array[StringName]([&"mage.0.0.0", &"mage.0.0.1"])
+exclusive_group = &"mage.0.1"
+stat_bonus = {
+"mag": 2,
+"spd": 1
+}
+ability = &""
+
+[sub_resource type="Resource" id="mage_0_2_0"]
+script = ExtResource("2_node")
+id = &"mage.0.2.0"
+display_name = "Meteor"
+description = "Ability: range 3-5 attack once per battle (not implemented)"
+branch = 0
+tier = 2
+cost = 3
+required_level = 10
+requires = Array[StringName]([&"mage.0.1.0", &"mage.0.1.1"])
+exclusive_group = &"mage.0.2"
+stat_bonus = {}
+ability = &"meteor"
+
+[sub_resource type="Resource" id="mage_0_2_1"]
+script = ExtResource("2_node")
+id = &"mage.0.2.1"
+display_name = "Inferno"
+description = "+4 Mag"
+branch = 0
+tier = 2
+cost = 3
+required_level = 10
+requires = Array[StringName]([&"mage.0.1.0", &"mage.0.1.1"])
+exclusive_group = &"mage.0.2"
+stat_bonus = {
+"mag": 4
+}
+ability = &""
+
+[sub_resource type="Resource" id="mage_1_0_0"]
+script = ExtResource("2_node")
+id = &"mage.1.0.0"
+display_name = "Ward"
+description = "+3 Res"
+branch = 1
+tier = 0
+cost = 1
+required_level = 2
+requires = Array[StringName]([])
+exclusive_group = &"mage.1.0"
+stat_bonus = {
+"res": 3
+}
+ability = &""
+
+[sub_resource type="Resource" id="mage_1_0_1"]
+script = ExtResource("2_node")
+id = &"mage.1.0.1"
+display_name = "Quick Study"
+description = "+3 Lck"
+branch = 1
+tier = 0
+cost = 1
+required_level = 2
+requires = Array[StringName]([])
+exclusive_group = &"mage.1.0"
+stat_bonus = {
+"lck": 3
+}
+ability = &""
+
+[sub_resource type="Resource" id="mage_1_1_0"]
+script = ExtResource("2_node")
+id = &"mage.1.1.0"
+display_name = "Heal"
+description = "Ability: restore an adjacent ally's HP (not implemented)"
+branch = 1
+tier = 1
+cost = 2
+required_level = 5
+requires = Array[StringName]([&"mage.1.0.0", &"mage.1.0.1"])
+exclusive_group = &"mage.1.1"
+stat_bonus = {}
+ability = &"heal"
+
+[sub_resource type="Resource" id="mage_1_1_1"]
+script = ExtResource("2_node")
+id = &"mage.1.1.1"
+display_name = "Mana Shield"
+description = "+2 Def, +2 Res"
+branch = 1
+tier = 1
+cost = 2
+required_level = 5
+requires = Array[StringName]([&"mage.1.0.0", &"mage.1.0.1"])
+exclusive_group = &"mage.1.1"
+stat_bonus = {
+"def": 2,
+"res": 2
+}
+ability = &""
+
+[sub_resource type="Resource" id="mage_1_2_0"]
+script = ExtResource("2_node")
+id = &"mage.1.2.0"
+display_name = "Blink"
+description = "Ability: teleport up to 4 hexes (not implemented)"
+branch = 1
+tier = 2
+cost = 3
+required_level = 10
+requires = Array[StringName]([&"mage.1.1.0", &"mage.1.1.1"])
+exclusive_group = &"mage.1.2"
+stat_bonus = {}
+ability = &"blink"
+
+[sub_resource type="Resource" id="mage_1_2_1"]
+script = ExtResource("2_node")
+id = &"mage.1.2.1"
+display_name = "Archmage"
+description = "+2 Mag, +3 Res, +4 HP"
+branch = 1
+tier = 2
+cost = 3
+required_level = 10
+requires = Array[StringName]([&"mage.1.1.0", &"mage.1.1.1"])
+exclusive_group = &"mage.1.2"
+stat_bonus = {
+"mag": 2,
+"res": 3,
+"hp": 4
+}
+ability = &""
+
+[resource]
+script = ExtResource("1_tree")
+id = &"mage"
+display_name = "Mage skills"
+branch_names = Array[String](["Pyromancy", "Arcana"])
+nodes = Array[ExtResource("2_node")]([SubResource("mage_0_0_0"), SubResource("mage_0_0_1"), SubResource("mage_0_1_0"), SubResource("mage_0_1_1"), SubResource("mage_0_2_0"), SubResource("mage_0_2_1"), SubResource("mage_1_0_0"), SubResource("mage_1_0_1"), SubResource("mage_1_1_0"), SubResource("mage_1_1_1"), SubResource("mage_1_2_0"), SubResource("mage_1_2_1")])

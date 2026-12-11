@@ -1,0 +1,199 @@
+[gd_resource type="Resource" script_class="SkillTree" load_steps=15 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_tree.gd" id="1_tree"]
+[ext_resource type="Script" path="res://scripts/data/skill_node.gd" id="2_node"]
+
+[sub_resource type="Resource" id="archer_0_0_0"]
+script = ExtResource("2_node")
+id = &"archer.0.0.0"
+display_name = "Steady Aim"
+description = "+3 Skl"
+branch = 0
+tier = 0
+cost = 1
+required_level = 2
+requires = Array[StringName]([])
+exclusive_group = &"archer.0.0"
+stat_bonus = {
+"skl": 3
+}
+ability = &""
+
+[sub_resource type="Resource" id="archer_0_0_1"]
+script = ExtResource("2_node")
+id = &"archer.0.0.1"
+display_name = "Heavy Draw"
+description = "+2 Str"
+branch = 0
+tier = 0
+cost = 1
+required_level = 2
+requires = Array[StringName]([])
+exclusive_group = &"archer.0.0"
+stat_bonus = {
+"str": 2
+}
+ability = &""
+
+[sub_resource type="Resource" id="archer_0_1_0"]
+script = ExtResource("2_node")
+id = &"archer.0.1.0"
+display_name = "Longshot"
+description = "Ability: range 2-3 (not implemented)"
+branch = 0
+tier = 1
+cost = 2
+required_level = 5
+requires = Array[StringName]([&"archer.0.0.0", &"archer.0.0.1"])
+exclusive_group = &"archer.0.1"
+stat_bonus = {}
+ability = &"longshot"
+
+[sub_resource type="Resource" id="archer_0_1_1"]
+script = ExtResource("2_node")
+id = &"archer.0.1.1"
+display_name = "Eagle Eye"
+description = "+2 Str, +2 Skl"
+branch = 0
+tier = 1
+cost = 2
+required_level = 5
+requires = Array[StringName]([&"archer.0.0.0", &"archer.0.0.1"])
+exclusive_group = &"archer.0.1"
+stat_bonus = {
+"str": 2,
+"skl": 2
+}
+ability = &""
+
+[sub_resource type="Resource" id="archer_0_2_0"]
+script = ExtResource("2_node")
+id = &"archer.0.2.0"
+display_name = "Volley"
+description = "Ability: hit two targets in range (not implemented)"
+branch = 0
+tier = 2
+cost = 3
+required_level = 10
+requires = Array[StringName]([&"archer.0.1.0", &"archer.0.1.1"])
+exclusive_group = &"archer.0.2"
+stat_bonus = {}
+ability = &"volley"
+
+[sub_resource type="Resource" id="archer_0_2_1"]
+script = ExtResource("2_node")
+id = &"archer.0.2.1"
+display_name = "Deadeye"
+description = "+3 Str, +3 Skl"
+branch = 0
+tier = 2
+cost = 3
+required_level = 10
+requires = Array[StringName]([&"archer.0.1.0", &"archer.0.1.1"])
+exclusive_group = &"archer.0.2"
+stat_bonus = {
+"str": 3,
+"skl": 3
+}
+ability = &""
+
+[sub_resource type="Resource" id="archer_1_0_0"]
+script = ExtResource("2_node")
+id = &"archer.1.0.0"
+display_name = "Light Step"
+description = "+2 Spd"
+branch = 1
+tier = 0
+cost = 1
+required_level = 2
+requires = Array[StringName]([])
+exclusive_group = &"archer.1.0"
+stat_bonus = {
+"spd": 2
+}
+ability = &""
+
+[sub_resource type="Resource" id="archer_1_0_1"]
+script = ExtResource("2_node")
+id = &"archer.1.0.1"
+display_name = "Scout"
+description = "+1 Move"
+branch = 1
+tier = 0
+cost = 1
+required_level = 2
+requires = Array[StringName]([])
+exclusive_group = &"archer.1.0"
+stat_bonus = {
+"mov": 1
+}
+ability = &""
+
+[sub_resource type="Resource" id="archer_1_1_0"]
+script = ExtResource("2_node")
+id = &"archer.1.1.0"
+display_name = "Close Quarters"
+description = "Ability: can fight at range 1 (not implemented)"
+branch = 1
+tier = 1
+cost = 2
+required_level = 5
+requires = Array[StringName]([&"archer.1.0.0", &"archer.1.0.1"])
+exclusive_group = &"archer.1.1"
+stat_bonus = {}
+ability = &"close_quarters"
+
+[sub_resource type="Resource" id="archer_1_1_1"]
+script = ExtResource("2_node")
+id = &"archer.1.1.1"
+display_name = "Evasive"
+description = "+2 Spd, +2 Lck"
+branch = 1
+tier = 1
+cost = 2
+required_level = 5
+requires = Array[StringName]([&"archer.1.0.0", &"archer.1.0.1"])
+exclusive_group = &"archer.1.1"
+stat_bonus = {
+"spd": 2,
+"lck": 2
+}
+ability = &""
+
+[sub_resource type="Resource" id="archer_1_2_0"]
+script = ExtResource("2_node")
+id = &"archer.1.2.0"
+display_name = "Camouflage"
+description = "Ability: hidden in forest (not implemented)"
+branch = 1
+tier = 2
+cost = 3
+required_level = 10
+requires = Array[StringName]([&"archer.1.1.0", &"archer.1.1.1"])
+exclusive_group = &"archer.1.2"
+stat_bonus = {}
+ability = &"camouflage"
+
+[sub_resource type="Resource" id="archer_1_2_1"]
+script = ExtResource("2_node")
+id = &"archer.1.2.1"
+display_name = "Pathfinder"
+description = "+1 Move, +2 Def"
+branch = 1
+tier = 2
+cost = 3
+required_level = 10
+requires = Array[StringName]([&"archer.1.1.0", &"archer.1.1.1"])
+exclusive_group = &"archer.1.2"
+stat_bonus = {
+"mov": 1,
+"def": 2
+}
+ability = &""
+
+[resource]
+script = ExtResource("1_tree")
+id = &"archer"
+display_name = "Archer skills"
+branch_names = Array[String](["Marksman", "Ranger"])
+nodes = Array[ExtResource("2_node")]([SubResource("archer_0_0_0"), SubResource("archer_0_0_1"), SubResource("archer_0_1_0"), SubResource("archer_0_1_1"), SubResource("archer_0_2_0"), SubResource("archer_0_2_1"), SubResource("archer_1_0_0"), SubResource("archer_1_0_1"), SubResource("archer_1_1_0"), SubResource("archer_1_1_1"), SubResource("archer_1_2_0"), SubResource("archer_1_2_1")])

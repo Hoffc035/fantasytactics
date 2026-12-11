@@ -1,0 +1,149 @@
+{
+	"id": "river_crossing",
+	"name": "River Crossing",
+	"description": "Two bridges over a river. Cavalry must take a bridge; foot units can wade slowly. Enemy archers and a mage cover the far bank.",
+	"rows": [
+		"...f...rr..f...",
+		".f.....rr...ff.",
+		"..=====##=====.",
+		"...f...rr..f...",
+		".......rr......",
+		"..ff...rr...V..",
+		".......rr..f...",
+		"..=====##=====.",
+		".f.....rr...f..",
+		"...f...rr......"
+	],
+	"player_spawns": [
+		[
+			1,
+			2
+		],
+		[
+			1,
+			7
+		],
+		[
+			2,
+			4
+		],
+		[
+			2,
+			5
+		],
+		[
+			0,
+			3
+		],
+		[
+			0,
+			6
+		]
+	],
+	"player_units": [
+		{
+			"class": "cavalry",
+			"pos": [
+				1,
+				2
+			],
+			"level": 1
+		},
+		{
+			"class": "spearman",
+			"pos": [
+				1,
+				7
+			],
+			"level": 1
+		},
+		{
+			"class": "warrior",
+			"pos": [
+				2,
+				4
+			],
+			"level": 1
+		},
+		{
+			"class": "archer",
+			"pos": [
+				2,
+				5
+			],
+			"level": 1
+		},
+		{
+			"class": "mage",
+			"pos": [
+				0,
+				3
+			],
+			"level": 1
+		},
+		{
+			"class": "thief",
+			"pos": [
+				0,
+				6
+			],
+			"level": 1
+		}
+	],
+	"enemy_units": [
+		{
+			"class": "spearman",
+			"pos": [
+				9,
+				2
+			],
+			"level": 1,
+			"ai": "guard"
+		},
+		{
+			"class": "spearman",
+			"pos": [
+				9,
+				7
+			],
+			"level": 1,
+			"ai": "guard"
+		},
+		{
+			"class": "archer",
+			"pos": [
+				10,
+				1
+			],
+			"level": 1,
+			"ai": "hold"
+		},
+		{
+			"class": "archer",
+			"pos": [
+				10,
+				8
+			],
+			"level": 1,
+			"ai": "hold"
+		},
+		{
+			"class": "mage",
+			"pos": [
+				11,
+				4
+			],
+			"level": 1,
+			"ai": "guard"
+		},
+		{
+			"class": "warrior",
+			"pos": [
+				12,
+				5
+			],
+			"level": 1,
+			"ai": "aggressive"
+		}
+	]
+}

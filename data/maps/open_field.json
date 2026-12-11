@@ -1,0 +1,138 @@
+{
+	"id": "open_field",
+	"name": "Open Field",
+	"description": "Plains, woods and a road. Learn movement costs: forests slow cavalry, villages and forests help defenders.",
+	"rows": [
+		"..f.......f...",
+		".....ff.......",
+		"..ff....^.....",
+		"........^^.V..",
+		"==============",
+		"...f..........",
+		".V....ff..ff..",
+		"......f.......",
+		"..f.......^...",
+		".............."
+	],
+	"player_spawns": [
+		[
+			1,
+			3
+		],
+		[
+			1,
+			5
+		],
+		[
+			0,
+			6
+		],
+		[
+			2,
+			4
+		],
+		[
+			2,
+			2
+		],
+		[
+			0,
+			8
+		]
+	],
+	"player_units": [
+		{
+			"class": "warrior",
+			"pos": [
+				2,
+				4
+			],
+			"level": 1
+		},
+		{
+			"class": "mage",
+			"pos": [
+				1,
+				5
+			],
+			"level": 1
+		},
+		{
+			"class": "archer",
+			"pos": [
+				0,
+				6
+			],
+			"level": 1
+		},
+		{
+			"class": "spearman",
+			"pos": [
+				1,
+				3
+			],
+			"level": 1
+		},
+		{
+			"class": "cavalry",
+			"pos": [
+				2,
+				2
+			],
+			"level": 1
+		},
+		{
+			"class": "thief",
+			"pos": [
+				0,
+				8
+			],
+			"level": 1
+		}
+	],
+	"enemy_units": [
+		{
+			"class": "warrior",
+			"pos": [
+				11,
+				2
+			],
+			"level": 1,
+			"name": "Brigand"
+		},
+		{
+			"class": "warrior",
+			"pos": [
+				12,
+				5
+			],
+			"level": 1,
+			"name": "Brigand"
+		},
+		{
+			"class": "archer",
+			"pos": [
+				12,
+				7
+			],
+			"level": 1
+		},
+		{
+			"class": "thief",
+			"pos": [
+				11,
+				8
+			],
+			"level": 1
+		},
+		{
+			"class": "spearman",
+			"pos": [
+				10,
+				4
+			],
+			"level": 1,
+			"ai": "guard"
+		}
+	]
+}

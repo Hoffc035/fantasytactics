@@ -1,0 +1,199 @@
+[gd_resource type="Resource" script_class="SkillTree" load_steps=15 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_tree.gd" id="1_tree"]
+[ext_resource type="Script" path="res://scripts/data/skill_node.gd" id="2_node"]
+
+[sub_resource type="Resource" id="thief_0_0_0"]
+script = ExtResource("2_node")
+id = &"thief.0.0.0"
+display_name = "Backstab"
+description = "+2 Str"
+branch = 0
+tier = 0
+cost = 1
+required_level = 2
+requires = Array[StringName]([])
+exclusive_group = &"thief.0.0"
+stat_bonus = {
+"str": 2
+}
+ability = &""
+
+[sub_resource type="Resource" id="thief_0_0_1"]
+script = ExtResource("2_node")
+id = &"thief.0.0.1"
+display_name = "Precision"
+description = "+3 Skl"
+branch = 0
+tier = 0
+cost = 1
+required_level = 2
+requires = Array[StringName]([])
+exclusive_group = &"thief.0.0"
+stat_bonus = {
+"skl": 3
+}
+ability = &""
+
+[sub_resource type="Resource" id="thief_0_1_0"]
+script = ExtResource("2_node")
+id = &"thief.0.1.0"
+display_name = "Poison Blade"
+description = "Ability: target loses HP each turn (not implemented)"
+branch = 0
+tier = 1
+cost = 2
+required_level = 5
+requires = Array[StringName]([&"thief.0.0.0", &"thief.0.0.1"])
+exclusive_group = &"thief.0.1"
+stat_bonus = {}
+ability = &"poison"
+
+[sub_resource type="Resource" id="thief_0_1_1"]
+script = ExtResource("2_node")
+id = &"thief.0.1.1"
+display_name = "Killer Edge"
+description = "+2 Skl, +2 Lck"
+branch = 0
+tier = 1
+cost = 2
+required_level = 5
+requires = Array[StringName]([&"thief.0.0.0", &"thief.0.0.1"])
+exclusive_group = &"thief.0.1"
+stat_bonus = {
+"skl": 2,
+"lck": 2
+}
+ability = &""
+
+[sub_resource type="Resource" id="thief_0_2_0"]
+script = ExtResource("2_node")
+id = &"thief.0.2.0"
+display_name = "Assassinate"
+description = "Ability: chance to defeat instantly (not implemented)"
+branch = 0
+tier = 2
+cost = 3
+required_level = 10
+requires = Array[StringName]([&"thief.0.1.0", &"thief.0.1.1"])
+exclusive_group = &"thief.0.2"
+stat_bonus = {}
+ability = &"assassinate"
+
+[sub_resource type="Resource" id="thief_0_2_1"]
+script = ExtResource("2_node")
+id = &"thief.0.2.1"
+display_name = "Lethal"
+description = "+3 Str, +3 Skl"
+branch = 0
+tier = 2
+cost = 3
+required_level = 10
+requires = Array[StringName]([&"thief.0.1.0", &"thief.0.1.1"])
+exclusive_group = &"thief.0.2"
+stat_bonus = {
+"str": 3,
+"skl": 3
+}
+ability = &""
+
+[sub_resource type="Resource" id="thief_1_0_0"]
+script = ExtResource("2_node")
+id = &"thief.1.0.0"
+display_name = "Nimble"
+description = "+2 Spd"
+branch = 1
+tier = 0
+cost = 1
+required_level = 2
+requires = Array[StringName]([])
+exclusive_group = &"thief.1.0"
+stat_bonus = {
+"spd": 2
+}
+ability = &""
+
+[sub_resource type="Resource" id="thief_1_0_1"]
+script = ExtResource("2_node")
+id = &"thief.1.0.1"
+display_name = "Lucky"
+description = "+4 Lck"
+branch = 1
+tier = 0
+cost = 1
+required_level = 2
+requires = Array[StringName]([])
+exclusive_group = &"thief.1.0"
+stat_bonus = {
+"lck": 4
+}
+ability = &""
+
+[sub_resource type="Resource" id="thief_1_1_0"]
+script = ExtResource("2_node")
+id = &"thief.1.1.0"
+display_name = "Steal"
+description = "Ability: take an item from an enemy (not implemented)"
+branch = 1
+tier = 1
+cost = 2
+required_level = 5
+requires = Array[StringName]([&"thief.1.0.0", &"thief.1.0.1"])
+exclusive_group = &"thief.1.1"
+stat_bonus = {}
+ability = &"steal"
+
+[sub_resource type="Resource" id="thief_1_1_1"]
+script = ExtResource("2_node")
+id = &"thief.1.1.1"
+display_name = "Shadowstep"
+description = "+1 Move, +1 Spd"
+branch = 1
+tier = 1
+cost = 2
+required_level = 5
+requires = Array[StringName]([&"thief.1.0.0", &"thief.1.0.1"])
+exclusive_group = &"thief.1.1"
+stat_bonus = {
+"mov": 1,
+"spd": 1
+}
+ability = &""
+
+[sub_resource type="Resource" id="thief_1_2_0"]
+script = ExtResource("2_node")
+id = &"thief.1.2.0"
+display_name = "Lockpick"
+description = "Ability: open chests and doors (not implemented)"
+branch = 1
+tier = 2
+cost = 3
+required_level = 10
+requires = Array[StringName]([&"thief.1.1.0", &"thief.1.1.1"])
+exclusive_group = &"thief.1.2"
+stat_bonus = {}
+ability = &"lockpick"
+
+[sub_resource type="Resource" id="thief_1_2_1"]
+script = ExtResource("2_node")
+id = &"thief.1.2.1"
+display_name = "Phantom"
+description = "+3 Spd, +3 Lck"
+branch = 1
+tier = 2
+cost = 3
+required_level = 10
+requires = Array[StringName]([&"thief.1.1.0", &"thief.1.1.1"])
+exclusive_group = &"thief.1.2"
+stat_bonus = {
+"spd": 3,
+"lck": 3
+}
+ability = &""
+
+[resource]
+script = ExtResource("1_tree")
+id = &"thief"
+display_name = "Thief skills"
+branch_names = Array[String](["Assassin", "Rogue"])
+nodes = Array[ExtResource("2_node")]([SubResource("thief_0_0_0"), SubResource("thief_0_0_1"), SubResource("thief_0_1_0"), SubResource("thief_0_1_1"), SubResource("thief_0_2_0"), SubResource("thief_0_2_1"), SubResource("thief_1_0_0"), SubResource("thief_1_0_1"), SubResource("thief_1_1_0"), SubResource("thief_1_1_1"), SubResource("thief_1_2_0"), SubResource("thief_1_2_1")])

@@ -1,0 +1,150 @@
+{
+	"id": "narrow_pass",
+	"name": "The Narrow Pass",
+	"description": "A cliff wall with one two-hex gap. Enemies guard the pass from a fort. Use the chokepoint, or bait them out.",
+	"rows": [
+		"..f....WW....f.",
+		".......WW......",
+		"..f...^WW^..f..",
+		".....^^WW^^....",
+		"...............",
+		"...f.......T...",
+		".....^^WW^^....",
+		"..f...^WW^..f..",
+		".......WW......",
+		"..f....WW....f."
+	],
+	"player_spawns": [
+		[
+			1,
+			4
+		],
+		[
+			1,
+			5
+		],
+		[
+			0,
+			3
+		],
+		[
+			2,
+			3
+		],
+		[
+			0,
+			6
+		],
+		[
+			2,
+			6
+		]
+	],
+	"player_units": [
+		{
+			"class": "warrior",
+			"pos": [
+				2,
+				4
+			],
+			"level": 1
+		},
+		{
+			"class": "spearman",
+			"pos": [
+				2,
+				5
+			],
+			"level": 1
+		},
+		{
+			"class": "mage",
+			"pos": [
+				1,
+				4
+			],
+			"level": 1
+		},
+		{
+			"class": "archer",
+			"pos": [
+				1,
+				5
+			],
+			"level": 1
+		},
+		{
+			"class": "cavalry",
+			"pos": [
+				0,
+				3
+			],
+			"level": 1
+		},
+		{
+			"class": "thief",
+			"pos": [
+				0,
+				6
+			],
+			"level": 1
+		}
+	],
+	"enemy_units": [
+		{
+			"class": "spearman",
+			"pos": [
+				9,
+				4
+			],
+			"level": 1,
+			"ai": "guard"
+		},
+		{
+			"class": "warrior",
+			"pos": [
+				9,
+				5
+			],
+			"level": 1,
+			"ai": "guard"
+		},
+		{
+			"class": "archer",
+			"pos": [
+				11,
+				5
+			],
+			"level": 1,
+			"ai": "hold"
+		},
+		{
+			"class": "mage",
+			"pos": [
+				12,
+				4
+			],
+			"level": 1,
+			"ai": "hold"
+		},
+		{
+			"class": "cavalry",
+			"pos": [
+				13,
+				7
+			],
+			"level": 1,
+			"ai": "guard"
+		},
+		{
+			"class": "warrior",
+			"pos": [
+				13,
+				2
+			],
+			"level": 2,
+			"ai": "guard",
+			"name": "Pass Captain"
+		}
+	]
+}

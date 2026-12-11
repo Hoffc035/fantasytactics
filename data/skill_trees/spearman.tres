@@ -1,0 +1,199 @@
+[gd_resource type="Resource" script_class="SkillTree" load_steps=15 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_tree.gd" id="1_tree"]
+[ext_resource type="Script" path="res://scripts/data/skill_node.gd" id="2_node"]
+
+[sub_resource type="Resource" id="spearman_0_0_0"]
+script = ExtResource("2_node")
+id = &"spearman.0.0.0"
+display_name = "Shield Wall"
+description = "+2 Def"
+branch = 0
+tier = 0
+cost = 1
+required_level = 2
+requires = Array[StringName]([])
+exclusive_group = &"spearman.0.0"
+stat_bonus = {
+"def": 2
+}
+ability = &""
+
+[sub_resource type="Resource" id="spearman_0_0_1"]
+script = ExtResource("2_node")
+id = &"spearman.0.0.1"
+display_name = "Sturdy"
+description = "+5 HP"
+branch = 0
+tier = 0
+cost = 1
+required_level = 2
+requires = Array[StringName]([])
+exclusive_group = &"spearman.0.0"
+stat_bonus = {
+"hp": 5
+}
+ability = &""
+
+[sub_resource type="Resource" id="spearman_0_1_0"]
+script = ExtResource("2_node")
+id = &"spearman.0.1.0"
+display_name = "Brace"
+description = "Ability: counter first when attacked by cavalry (not implemented)"
+branch = 0
+tier = 1
+cost = 2
+required_level = 5
+requires = Array[StringName]([&"spearman.0.0.0", &"spearman.0.0.1"])
+exclusive_group = &"spearman.0.1"
+stat_bonus = {}
+ability = &"brace"
+
+[sub_resource type="Resource" id="spearman_0_1_1"]
+script = ExtResource("2_node")
+id = &"spearman.0.1.1"
+display_name = "Bulwark"
+description = "+2 Def, +1 Res"
+branch = 0
+tier = 1
+cost = 2
+required_level = 5
+requires = Array[StringName]([&"spearman.0.0.0", &"spearman.0.0.1"])
+exclusive_group = &"spearman.0.1"
+stat_bonus = {
+"def": 2,
+"res": 1
+}
+ability = &""
+
+[sub_resource type="Resource" id="spearman_0_2_0"]
+script = ExtResource("2_node")
+id = &"spearman.0.2.0"
+display_name = "Guardian"
+description = "Ability: take hits meant for adjacent allies (not implemented)"
+branch = 0
+tier = 2
+cost = 3
+required_level = 10
+requires = Array[StringName]([&"spearman.0.1.0", &"spearman.0.1.1"])
+exclusive_group = &"spearman.0.2"
+stat_bonus = {}
+ability = &"guardian"
+
+[sub_resource type="Resource" id="spearman_0_2_1"]
+script = ExtResource("2_node")
+id = &"spearman.0.2.1"
+display_name = "Fortress"
+description = "+4 Def, +4 HP"
+branch = 0
+tier = 2
+cost = 3
+required_level = 10
+requires = Array[StringName]([&"spearman.0.1.0", &"spearman.0.1.1"])
+exclusive_group = &"spearman.0.2"
+stat_bonus = {
+"def": 4,
+"hp": 4
+}
+ability = &""
+
+[sub_resource type="Resource" id="spearman_1_0_0"]
+script = ExtResource("2_node")
+id = &"spearman.1.0.0"
+display_name = "Thrust"
+description = "+2 Str"
+branch = 1
+tier = 0
+cost = 1
+required_level = 2
+requires = Array[StringName]([])
+exclusive_group = &"spearman.1.0"
+stat_bonus = {
+"str": 2
+}
+ability = &""
+
+[sub_resource type="Resource" id="spearman_1_0_1"]
+script = ExtResource("2_node")
+id = &"spearman.1.0.1"
+display_name = "Drill"
+description = "+3 Skl"
+branch = 1
+tier = 0
+cost = 1
+required_level = 2
+requires = Array[StringName]([])
+exclusive_group = &"spearman.1.0"
+stat_bonus = {
+"skl": 3
+}
+ability = &""
+
+[sub_resource type="Resource" id="spearman_1_1_0"]
+script = ExtResource("2_node")
+id = &"spearman.1.1.0"
+display_name = "Javelin"
+description = "Ability: throw at range 1-2 (not implemented)"
+branch = 1
+tier = 1
+cost = 2
+required_level = 5
+requires = Array[StringName]([&"spearman.1.0.0", &"spearman.1.0.1"])
+exclusive_group = &"spearman.1.1"
+stat_bonus = {}
+ability = &"javelin"
+
+[sub_resource type="Resource" id="spearman_1_1_1"]
+script = ExtResource("2_node")
+id = &"spearman.1.1.1"
+display_name = "Piercing"
+description = "+2 Str, +1 Spd"
+branch = 1
+tier = 1
+cost = 2
+required_level = 5
+requires = Array[StringName]([&"spearman.1.0.0", &"spearman.1.0.1"])
+exclusive_group = &"spearman.1.1"
+stat_bonus = {
+"str": 2,
+"spd": 1
+}
+ability = &""
+
+[sub_resource type="Resource" id="spearman_1_2_0"]
+script = ExtResource("2_node")
+id = &"spearman.1.2.0"
+display_name = "Impale"
+description = "Ability: ignore half of Def once per battle (not implemented)"
+branch = 1
+tier = 2
+cost = 3
+required_level = 10
+requires = Array[StringName]([&"spearman.1.1.0", &"spearman.1.1.1"])
+exclusive_group = &"spearman.1.2"
+stat_bonus = {}
+ability = &"impale"
+
+[sub_resource type="Resource" id="spearman_1_2_1"]
+script = ExtResource("2_node")
+id = &"spearman.1.2.1"
+display_name = "Lance Master"
+description = "+3 Str, +2 Skl"
+branch = 1
+tier = 2
+cost = 3
+required_level = 10
+requires = Array[StringName]([&"spearman.1.1.0", &"spearman.1.1.1"])
+exclusive_group = &"spearman.1.2"
+stat_bonus = {
+"str": 3,
+"skl": 2
+}
+ability = &""
+
+[resource]
+script = ExtResource("1_tree")
+id = &"spearman"
+display_name = "Spearman skills"
+branch_names = Array[String](["Phalanx", "Lancer"])
+nodes = Array[ExtResource("2_node")]([SubResource("spearman_0_0_0"), SubResource("spearman_0_0_1"), SubResource("spearman_0_1_0"), SubResource("spearman_0_1_1"), SubResource("spearman_0_2_0"), SubResource("spearman_0_2_1"), SubResource("spearman_1_0_0"), SubResource("spearman_1_0_1"), SubResource("spearman_1_1_0"), SubResource("spearman_1_1_1"), SubResource("spearman_1_2_0"), SubResource("spearman_1_2_1")])

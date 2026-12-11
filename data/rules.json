@@ -1,0 +1,21 @@
+{
+	"_comment": "Core combat and progression numbers. See scripts/battle/combat.gd for formulas.",
+	"weapon_triangle": {"sword": "axe", "axe": "lance", "lance": "sword"},
+	"triangle_hit": 15,
+	"triangle_damage": 1,
+	"double_threshold": 4,
+	"crit_multiplier": 3,
+	"effective_multiplier": 2,
+	"true_hit": true,
+	"permadeath": false,
+	"xp": {
+		"per_level": 100,
+		"max_level": 20,
+		"skill_points_per_level": 1,
+		"hit_base": 10,
+		"hit_level_diff": 1,
+		"kill_base": 30,
+		"kill_level_diff": 3,
+		"miss": 1
+	}
+}

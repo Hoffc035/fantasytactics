@@ -1,0 +1,9 @@
+{
+	"_comment": "type drives the weapon triangle (rules.json). damage is physical (vs Def) or magic (vs Res).",
+	"axe":    {"name": "Iron Axe",     "type": "axe",    "damage": "physical", "might": 8, "hit": 70, "crit": 0},
+	"lance":  {"name": "Iron Lance",   "type": "lance",  "damage": "physical", "might": 7, "hit": 80, "crit": 0},
+	"sword":  {"name": "Iron Sword",   "type": "sword",  "damage": "physical", "might": 5, "hit": 90, "crit": 0},
+	"dagger": {"name": "Steel Dagger", "type": "dagger", "damage": "physical", "might": 3, "hit": 95, "crit": 10},
+	"bow":    {"name": "Iron Bow",     "type": "bow",    "damage": "physical", "might": 6, "hit": 85, "crit": 0},
+	"tome":   {"name": "Fire Tome",    "type": "tome",   "damage": "magic",    "might": 5, "hit": 90, "crit": 0}
+}
