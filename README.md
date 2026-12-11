@@ -7,12 +7,23 @@ The hex grid, movement and turn rules are rebuilt from Frontline Tactics (see `d
 
 1. Install Godot 4.7 (standard build, not .NET). Anything from 4.4 up should also work.
 2. In the Project Manager choose **Import**, pick this folder's `project.godot`, then **Import & Edit**.
-3. Press **F5** (Run Project). The world hub opens.
+3. Press **F5** (Run Project). The world map opens.
 
-From the hub you can:
-- **Test maps**: preset units on each map, nothing is saved. Good for trying classes and terrain.
-- **Challenges**: fight with your saved roster. Units keep XP, levels and skill points; clearing one unlocks the next.
-- Click a roster unit to see its stats and **skill tree**, and spend skill points.
+### World map
+- Click a place to see it in the side panel. Drag to pan, mouse wheel to zoom.
+- **Travel**: your party (blue flag) walks along the roads. A red battle blocks the road past it
+  until you win it; the places beyond show as **?** until then. Green battles are cleared and can be replayed
+  (repeat clears pay a quarter of the gold).
+- **Battles** (diamonds): stand on one and press **Enter battle**, or use **Travel and fight**. You fight
+  with your party; units keep XP, levels and skill points.
+- **Towns** (houses with +): hire new units for gold. Later towns hire higher-level units.
+- **Training Grounds** (tent): the test maps, with preset units. Nothing is saved there.
+- **Landmarks** (stars): pay out a one-time gold find.
+- **Party (P)**: tick up to 6 units to deploy (tick order = deploy order), see stats and the **skill tree**,
+  and spend skill points.
+
+The map has 12 places: the main road (Bandits, Narrow Pass, Ford, Gate, Ardent Keep) and two optional
+battles (Raid the Hideout, Greywood Ambush).
 
 ### Battle controls
 - Left-click a blue unit to show its move range (blue) and attack range (red).
@@ -26,6 +37,12 @@ From the hub you can:
 `godot --headless --path . res://tools/smoke_test.tscn` plays every map AI-vs-AI and checks hex math,
 skill trees, XP, save/load, and every ability (`tools/ability_tests.gd`). It prints `SMOKE TEST PASSED`.
 
+### Balance simulator
+`godot --headless --path . res://tools/balance_sim.tscn` (add `-- quick` for a faster, noisier run) prints
+class stat curves, duel and 3v3 squad win-rate matrices and level-gap checks. Re-run it after changing
+`data/classes.json`, `data/weapons.json` or `data/rules.json`. The reasoning behind the current numbers is in
+[docs/balance.md](docs/balance.md).
+
 ## Layout
 
 ```
@@ -33,17 +50,18 @@ data/                      All tuning lives here (JSON + .tres), no code changes
   rules.json               weapon triangle, doubling, crits, XP curve, permadeath flag
   weapons.json             might / hit / crit / physical-or-magic per weapon
   terrain.json             terrain types, map symbols, defense / avoid / heal, move costs
-  classes.json             the six classes: stats, growths, move, range, traits
+  classes.json             the six classes: stats, growths, caps, move, range, traits
   skill_trees/<class>.tres per-class skill tree resources (edit in the Inspector)
   maps/*.json + index.json map rows (one character per hex), spawns, enemy units and AI modes
   challenges.json          world challenges, unlock chain, enemy level bonus, rewards
+  world_map.json           world map places, roads, recruit costs, loot, decor (placeholder art)
   abilities.json           every skill tree ability: kind, effect and its numbers
 scripts/core/              HexGrid (odd-r offset hex math), Pathfinder (Dijkstra move range, AI distance field)
 scripts/data/              TerrainDef, UnitClassDef, SkillTree, SkillNode resources
 scripts/battle/            BattleState (rules), Combat, Abilities, EnemyAI, BattleUnit, BoardView (drawing), battle_scene (UI)
-scripts/meta/              UnitRecord (persistent unit), WorldState, SaveSystem, CoopSession (stub)
+scripts/meta/              UnitRecord (persistent unit), WorldState, WorldMap (map rules), SaveSystem, CoopSession (stub)
 scripts/autoload/          GameData (loads data/), Session (world + scene flow + autosave)
-scripts/world/             world hub UI
+scripts/world/             world map screen, WorldMapView (drawing, pan/zoom), PartyScreen (roster, party, skill trees)
 ```
 
 ## Rules in brief
@@ -83,15 +101,16 @@ it never uses Rescue, Steal or Lockpick.
 
 - All art: units are coloured shapes with a class letter (blue = yours, red = enemy); terrain is flat coloured hexes with simple glyphs.
 - All UI is built in code with the default theme. No sound, no animations beyond sliding units and floating numbers.
-- **World map** is a menu (roster + challenge list). `WorldState` has a day counter, gold and flags ready for a real map.
-- **Co-op** is a stub (`CoopSession`). The battle code is shaped for lockstep: every input is a plain action Dictionary through `BattleState.apply_action()`, battles take an RNG seed, and units carry an `owner` slot so several players can share a team.
+- **World map** art is placeholder (parchment, shapes, simple decor drawn in code from `world_map.json`). The day counter only moves after battles.
+- **Co-op** is a stub (`CoopSession`). The battle code is shaped for lockstep: every input is a plain action Dictionary through `BattleState.apply_action()`, battles take an RNG seed, and units carry an `owner` slot so several players can share a team. On the world map, parties are stored per player slot
+  (`WorldState.parties`) and all map rules are pure functions in `WorldMap`, so a host can run them for everyone.
 - No items, inventories, weapon durability, promotions, fog of war, or flying units yet. Defeated roster units recover after the battle (`permadeath` is off in `rules.json`).
 - Numbers (stats, growths, maps) are first-pass and untuned.
 
 ## Saves
 
 Saved as JSON at `user://saves/slot_0.json` (Godot's user folder, e.g. `%APPDATA%\Godot\app_userdata\Fantasy Tactics (working title)` on Windows).
-It autosaves after every challenge and when you learn a skill. `WorldState.VERSION` + `SaveSystem._migrate()` handle format changes.
+It autosaves after every challenge, trip, hire and skill learned, and when you change the party. `WorldState.VERSION` + `SaveSystem._migrate()` handle format changes.
 
 ## Exporting
 

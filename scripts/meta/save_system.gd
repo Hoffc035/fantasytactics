@@ -44,6 +44,11 @@ static func delete_save(slot: int = 0) -> void:
 
 static func _migrate(d: Dictionary) -> Dictionary:
 	var v := int(d.get("version", 1))
-	# Example for later: if v < 2: d["new_field"] = default; v = 2
+	if v < 2:
+		# v2 added the world map: parties (made at the start node by WorldState.party())
+		# and visited nodes.
+		d["parties"] = d.get("parties", {})
+		d["visited"] = d.get("visited", [])
+		v = 2
 	d["version"] = v
 	return d

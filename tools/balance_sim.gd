@@ -1,0 +1,228 @@
+extends Node
+## Class balance simulator. Run from the project folder:
+##   godot --headless --path . res://tools/balance_sim.tscn
+## Optional user args after "--":  quick   (fewer trials)
+##
+## Prints:
+##   1. Average stats per class at levels 1 / 10 / 20 (what enemies use).
+##   2. Duel win rates: class vs class, equal level, open plain. Each side attacks on its
+##      own turn from the range that denies a counter if it can; first strike alternates.
+##      Each cell averages a band of three levels so single-level stat breakpoints
+##      (one point of HP deciding a 2HKO) don't dominate the picture.
+##   3. Level gap: how often a unit beats the same class 3, 5 and 10 levels below it.
+##   4. Squad battles: 3 of class X vs 3 of class Y, AI vs AI on a mixed-terrain map,
+##      sides swapped half the time so the first-move advantage cancels out.
+## All numbers come from data/*.json, so re-run this after every tuning pass.
+
+const LEVELS := [1, 10, 20]
+const BANDS := [[1, 2, 3], [9, 10, 11], [18, 19, 20]]
+var trials_duel := 400
+var trials_squad := 40
+var order: Array[String] = []
+
+const SQUAD_MAP := {
+	"id": "sim", "name": "Sim",
+	"rows": [
+		"................",
+		"....f......f....",
+		"..f...ff.......f",
+		"......f...^.....",
+		"................",
+		".f.....ff....f..",
+		"....^.......f...",
+		"................",
+	],
+	"player_units": [], "enemy_units": [],
+}
+
+
+func _ready() -> void:
+	if OS.get_cmdline_user_args().has("quick"):
+		trials_duel = 120
+		trials_squad = 12
+	order.assign(GameData.class_order if not GameData.class_order.is_empty() else GameData.classes.keys())
+	_print_stats()
+	for band in BANDS:
+		_duel_matrix(band)
+	_level_gap()
+	_squad_matrix(1)
+	_squad_matrix(10)
+	get_tree().quit(0)
+
+
+# --- helpers -------------------------------------------------------------------
+
+func _blank_state(rows: Array, seed_val: int) -> BattleState:
+	return BattleState.from_map({"id": "sim", "rows": rows, "player_units": [], "enemy_units": []}, [], 0, seed_val)
+
+
+func _spawn(s: BattleState, cid: String, team: int, pos: Vector2i, level: int) -> BattleUnit:
+	var c: UnitClassDef = GameData.classes[StringName(cid)]
+	var u := s._new_unit(c, team, pos)
+	u.level = level
+	u.stats = c.stats_at_level(level)
+	u.hp = u.max_hp()
+	u.display_name = c.display_name
+	return u
+
+
+func _pad(t: String, n: int) -> String:
+	return t + " ".repeat(maxi(0, n - t.length()))
+
+
+func _lpad(t: String, n: int) -> String:
+	return " ".repeat(maxi(0, n - t.length())) + t
+
+
+# --- 1. stats --------------------------------------------------------------------
+
+func _print_stats() -> void:
+	print("\n== Average stats (enemy formula) ==")
+	var head := _pad("class", 10) + _lpad("lv", 4)
+	for k in UnitClassDef.STAT_KEYS:
+		head += _lpad(k, 5)
+	head += _lpad("total", 7) + _lpad("growth%", 9)
+	print(head)
+	for cid in order:
+		var c: UnitClassDef = GameData.classes[StringName(cid)]
+		var gsum := 0
+		for k in UnitClassDef.STAT_KEYS:
+			gsum += int(c.growths[k])
+		for lv in LEVELS:
+			var st := c.stats_at_level(lv)
+			var line := _pad(cid, 10) + _lpad(str(lv), 4)
+			var tot := 0
+			for k in UnitClassDef.STAT_KEYS:
+				line += _lpad(str(st[k]), 5)
+				tot += int(st[k])
+			line += _lpad(str(tot), 7) + _lpad(str(gsum) if lv == 1 else "", 9)
+			print(line)
+
+
+# --- 2/3. duels ------------------------------------------------------------------
+
+## Returns 1 if a wins, -1 if b wins, 0 for a stalemate.
+func _duel(cid_a: String, lv_a: int, cid_b: String, lv_b: int, a_first: bool, seed_val: int) -> int:
+	var s := _blank_state(["........", "........", "........", "........", "........"], seed_val)
+	var a := _spawn(s, cid_a, 0, Vector2i(1, 2), lv_a)
+	var b := _spawn(s, cid_b, 1, Vector2i(5, 2), lv_b)
+	var turn := 0 if a_first else 1
+	for _round in range(40):
+		var att := a if turn == 0 else b
+		var def := b if turn == 0 else a
+		_place_for_attack(att, def)
+		Combat.resolve(s, att, def)
+		if not a.is_alive():
+			return -1
+		if not b.is_alive():
+			return 1
+		turn = 1 - turn
+	return 0
+
+
+## Put `att` at the range that denies a counter if possible, otherwise its max range.
+func _place_for_attack(att: BattleUnit, def: BattleUnit) -> void:
+	var best := att.range_max()
+	for d in range(att.range_max(), att.range_min() - 1, -1):
+		if d < def.range_min() or d > def.range_max():
+			best = d
+			break
+	att.pos = Vector2i(def.pos.x - best, def.pos.y)
+
+
+func _duel_rate(a: String, la: int, b: String, lb: int, trials: int) -> float:
+	var score := 0.0
+	for i in range(trials):
+		var r := _duel(a, la, b, lb, i % 2 == 0, 1000 + i)
+		score += 1.0 if r > 0 else (0.5 if r == 0 else 0.0)
+	return score / trials
+
+
+func _duel_matrix(band: Array) -> void:
+	print("\n== Duel win %% (row vs column), levels %d-%d, plain ==" % [band[0], band[-1]])
+	var head := _pad("", 10)
+	for c in order:
+		head += _lpad(c.substr(0, 6), 8)
+	print(head + _lpad("avg", 8))
+	for a in order:
+		var line := _pad(a, 10)
+		var tot := 0.0
+		for b in order:
+			var r := 0.0
+			for lv in band:
+				r += _duel_rate(a, lv, b, lv, trials_duel / band.size()) / band.size()
+			if a != b:
+				tot += r
+			line += _lpad("%d" % roundi(r * 100), 8)
+		print(line + _lpad("%d" % roundi(tot / (order.size() - 1) * 100), 8))
+
+
+func _level_gap() -> void:
+	print("\n== Level gap: win % vs same class N levels lower ==")
+	print(_pad("class", 10) + _lpad("L4v1", 8) + _lpad("L6v1", 8) + _lpad("L11v1", 8) + _lpad("L15v10", 8) + _lpad("L20v10", 8))
+	for c in order:
+		var line := _pad(c, 10)
+		for pair in [[4, 1], [6, 1], [11, 1], [15, 10], [20, 10]]:
+			line += _lpad("%d" % roundi(_duel_rate(c, pair[0], c, pair[1], trials_duel / 2) * 100), 8)
+		print(line)
+
+
+# --- 4. squads -------------------------------------------------------------------
+
+func _squad_battle(x: String, y: String, lv: int, x_is_player: bool, seed_val: int) -> int:
+	var s := BattleState.from_map(SQUAD_MAP, [], 0, seed_val)
+	var left := [Vector2i(1, 2), Vector2i(1, 4), Vector2i(1, 6)]
+	var right := [Vector2i(14, 1), Vector2i(14, 3), Vector2i(14, 5)]
+	for i in range(3):
+		_spawn(s, x if x_is_player else y, 0, left[i], lv)
+		_spawn(s, y if x_is_player else x, 1, right[i], lv)
+	var guard := 0
+	while s.winner < 0 and s.turn <= 25 and guard < 3000:
+		guard += 1
+		for u in s.units_of(s.phase_team):
+			if s.winner >= 0:
+				break
+			if u.done:
+				continue
+			var plan := EnemyAI.plan(s, u)
+			if plan["move_to"] != u.pos:
+				s.apply_action({"type": "move", "unit": u.id, "to": plan["move_to"]})
+			if int(plan["target"]) >= 0:
+				s.apply_action({"type": "attack", "unit": u.id, "target": plan["target"]})
+			else:
+				s.apply_action({"type": "wait", "unit": u.id})
+		if s.winner < 0:
+			s.apply_action({"type": "end_phase"})
+	if s.winner < 0:
+		return 0
+	var x_team := 0 if x_is_player else 1
+	return 1 if s.winner == x_team else -1
+
+
+func _squad_matrix(lv: int) -> void:
+	print("\n== Squad win %% (3 row vs 3 column), level %d, AI vs AI ==" % lv)
+	var head := _pad("", 10)
+	for c in order:
+		head += _lpad(c.substr(0, 6), 8)
+	print(head + _lpad("avg", 8))
+	var res := {}
+	for i in range(order.size()):
+		for j in range(i + 1, order.size()):
+			var x := order[i]
+			var y := order[j]
+			var score := 0.0
+			for t in range(trials_squad):
+				var r := _squad_battle(x, y, lv, t % 2 == 0, 500 + t)
+				score += 1.0 if r > 0 else (0.5 if r == 0 else 0.0)
+			res[x + ">" + y] = score / trials_squad
+			res[y + ">" + x] = 1.0 - score / trials_squad
+	for a in order:
+		var line := _pad(a, 10)
+		var tot := 0.0
+		for b in order:
+			if a == b:
+				line += _lpad("-", 8)
+				continue
+			tot += float(res[a + ">" + b])
+			line += _lpad("%d" % roundi(float(res[a + ">" + b]) * 100), 8)
+		print(line + _lpad("%d" % roundi(tot / (order.size() - 1) * 100), 8))
