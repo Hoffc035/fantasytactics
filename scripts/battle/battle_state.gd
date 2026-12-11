@@ -136,13 +136,30 @@ func move_cost(unit: BattleUnit, p: Vector2i) -> int:
 	return t.cost_for(unit.move_type())
 
 
-## Camouflage: `u` can't be targeted from `from` (too far while it hides in cover).
+## Camouflage / Hide / Vanish: `u` can't be targeted from `from`.
 func is_hidden_from(u: BattleUnit, from: Vector2i) -> bool:
+	if u.has_status("vanished"):
+		return true
+	var dist := HexGrid.distance(from, u.pos)
 	for d in u.defs_with_effect("hidden_on"):
-		if (d.get("terrain", []) as Array).has(String(terrain_at(u.pos).id)) \
-				and HexGrid.distance(from, u.pos) > int(d.get("reveal_range", 1)):
+		if (d.get("terrain", []) as Array).has(String(terrain_at(u.pos).id)) and dist > int(d.get("reveal_range", 1)):
 			return true
+	if not u.revealed:
+		for d in u.defs_with_effect("hidden_unless_attacked"):
+			if dist > int(d.get("reveal_range", 2)):
+				return true
 	return false
+
+
+## Taunt: if `u` is taunted and its taunter is among `candidates`, only the taunter is left.
+func apply_taunt(u: BattleUnit, candidates: Array[BattleUnit]) -> Array[BattleUnit]:
+	if not u.has_status("taunted"):
+		return candidates
+	var by := unit_by_id(int(u.statuses["taunted"].get("by", -1)))
+	if by != null and by.is_on_map() and candidates.has(by):
+		var only: Array[BattleUnit] = [by]
+		return only
+	return candidates
 
 
 func set_terrain(p: Vector2i, terrain_id: StringName) -> void:
@@ -166,7 +183,7 @@ func targets_from(unit: BattleUnit, pos: Vector2i) -> Array[BattleUnit]:
 		var d := HexGrid.distance(pos, o.pos)
 		if d >= unit.range_min() and d <= unit.range_max():
 			res.append(o)
-	return res
+	return apply_taunt(unit, res)
 
 
 ## Cells any living unit of `team` could attack next turn (the "danger zone").
@@ -192,6 +209,7 @@ func _new_unit(c: UnitClassDef, team: int, pos: Vector2i) -> BattleUnit:
 	u.pos = pos
 	u.turn_start_pos = pos
 	units.append(u)
+	u.refresh_abilities()
 	return u
 
 
@@ -262,9 +280,11 @@ func apply_action(a: Dictionary) -> Dictionary:
 				unit_by_id(u.carrying).pos = u.pos
 			u.moved = false
 			u.move_spent = 0
-			# Undoing a Blink gives the use back.
+			# Undoing a Blink / Leap gives the use back.
 			for ab in u.abilities:
 				if Abilities.effect(ab) == "teleport" and int(u.turn_uses.get(String(ab), 0)) > 0:
+					if Abilities.def(ab).has("status"):
+						u.statuses.erase(str(Abilities.def(ab)["status"]))
 					u.turn_uses[String(ab)] = int(u.turn_uses[String(ab)]) - 1
 					u.uses[String(ab)] = maxi(0, int(u.uses.get(String(ab), 0)) - 1)
 			return {"ok": true}
@@ -321,6 +341,11 @@ func _after_offense(u: BattleUnit, killed: bool, res: Dictionary) -> void:
 	if not u.is_alive() or winner >= 0:
 		_finish(u)
 		return
+	var vanish := u.ability_with_effect("vanish_on_kill")
+	if killed and vanish != &"":
+		add_status(u, "vanished", int(Abilities.def(vanish).get("turns", 2)))
+		res.get("events", []).append({"cell": u.pos, "text": "Vanish!", "color": "#a0a0ff"})
+		add_log("%s vanishes into the shadows" % u.display_name)
 	var rampage := u.ability_with_effect("refresh_on_kill")
 	if killed and rampage != &"" and int(u.turn_uses.get(String(rampage), 0)) == 0 and u.team == phase_team:
 		u.turn_uses[String(rampage)] = 1
@@ -333,8 +358,13 @@ func _after_offense(u: BattleUnit, killed: bool, res: Dictionary) -> void:
 		res.get("events", []).append({"cell": u.pos, "text": "Rampage!", "color": "#ff9a4a"})
 		add_log("%s goes on a rampage and can act again" % u.display_name)
 		return
-	if u.ability_with_effect("canto") != &"":
-		var left := u.cls.move + u.move_bonus - u.move_spent
+	var canto := u.ability_with_effect("canto")
+	for ab in u.abilities:  # Hit and Run (full movement) wins over plain Canto
+		if Abilities.effect(ab) == "canto" and bool(Abilities.def(ab).get("full", false)):
+			canto = ab
+	if canto != &"":
+		var full := bool(Abilities.def(canto).get("full", false))
+		var left := u.move() if full else u.move() - u.move_spent
 		if left > 0:
 			u.moved = true
 			u.done = false
@@ -365,12 +395,13 @@ func damage_unit(u: BattleUnit, dmg: int) -> Dictionary:
 	dmg = mini(dmg, u.hp)
 	var saved := false
 	if dmg >= u.hp and dmg > 0:
-		var ls := u.ability_with_effect("survive_lethal")
-		if ls != &"" and u.uses_left(ls) != 0:
-			u.spend_use(ls)
-			dmg = u.hp - 1
-			saved = true
-			add_log("%s refuses to fall! (Last Stand)" % u.display_name)
+		for ls in u.abilities:  # Last Stand, Unyielding
+			if Abilities.effect(ls) == "survive_lethal" and u.uses_left(ls) != 0:
+				u.spend_use(ls)
+				dmg = u.hp - 1
+				saved = true
+				add_log("%s refuses to fall! (%s)" % [u.display_name, Abilities.display_name(ls)])
+				break
 	u.hp -= dmg
 	if not u.is_alive():
 		_on_death(u)
@@ -421,6 +452,7 @@ func _do_attack(att: BattleUnit, tgt: BattleUnit, opts: Dictionary) -> Dictionar
 		events.append({"cell": guard.pos, "text": "Guard!", "color": "#9fd0ff"})
 		tgt = guard
 	var target_cell := tgt.pos
+	att.revealed = true  # Hide: attacking gives its position away until its next turn
 	var res := Combat.resolve(self, att, tgt, opts)
 	res["events"] = events
 	res["guarded_by"] = guard.id if guard != null else -1
@@ -452,6 +484,21 @@ func _do_attack(att: BattleUnit, tgt: BattleUnit, opts: Dictionary) -> Dictionar
 			add_log("%s is caught in the blast for %d" % [o.display_name, dr["dmg"]])
 			if not o.is_alive():
 				splash_kills.append(o)
+
+	# Bloodthirst: heal part of the damage dealt.
+	for u in [att, tgt]:
+		if not u.is_alive():
+			continue
+		for d in u.defs_with_effect("lifesteal"):
+			var dealt_total := 0
+			for s in res["strikes"]:
+				if int(s["by"]) == u.id:
+					dealt_total += int(s["dmg"])
+			var heal := mini(dealt_total * int(d.get("pct", 50)) / 100, u.max_hp() - u.hp)
+			if heal > 0:
+				u.hp += heal
+				events.append({"cell": u.pos, "text": "+%d" % heal, "color": "#7dff7d"})
+				add_log("%s drains %d HP" % [u.display_name, heal])
 
 	res["level_ups"] = []
 	for pair in [[att, tgt], [tgt, att]]:
@@ -524,6 +571,10 @@ func start_phase(team: int) -> void:
 		u.move_spent = 0
 		u.canto_move = -1
 		u.turn_start_pos = u.pos
+		u.revealed = false
+		if u.has_status("poison") and u.is_on_map() and _cleansed(u, "poison"):
+			u.statuses.erase("poison")
+			add_log("%s is cured of poison" % u.display_name)
 		if u.has_status("poison") and u.is_on_map():
 			var dmg := mini(int(u.statuses["poison"].get("damage", 3)), u.hp - 1)
 			if dmg > 0:
@@ -534,6 +585,17 @@ func start_phase(team: int) -> void:
 			var amount := mini(u.max_hp() - u.hp, maxi(1, u.max_hp() * heal / 100))
 			u.hp += amount
 			add_log("%s recovers %d HP" % [u.display_name, amount])
+
+
+## Sanctuary: an ally's aura next to `u` cures `status`.
+func _cleansed(u: BattleUnit, status: String) -> bool:
+	for o in units:
+		if o == u or not o.is_on_map() or o.team != u.team:
+			continue
+		for d in o.defs_with_effect("aura"):
+			if (d.get("cleanse", []) as Array).has(status) and HexGrid.distance(o.pos, u.pos) <= int(d.get("radius", 1)):
+				return true
+	return false
 
 
 func end_phase() -> void:

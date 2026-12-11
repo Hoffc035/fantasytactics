@@ -10,7 +10,8 @@ var terrain: Dictionary = {}            ## id -> TerrainDef
 var terrain_by_symbol: Dictionary = {}  ## map symbol -> TerrainDef
 var move_types: Array = []
 var classes: Dictionary = {}            ## StringName id -> UnitClassDef
-var class_order: Array[String] = []
+var class_order: Array[String] = []    ## tier 1 classes only (recruitable, starting roster)
+var all_class_order: Array[String] = []  ## every class, in file order
 var maps: Dictionary = {}               ## id -> map Dictionary
 var test_maps: Array[String] = []       ## map ids listed under "Test maps"
 var challenges: Array = []              ## Array of challenge Dictionaries
@@ -60,10 +61,20 @@ func _load_terrain() -> void:
 func _load_classes() -> void:
 	classes.clear()
 	class_order.clear()
+	all_class_order.clear()
 	for d in load_json("classes.json").get("classes", []):
 		var c := UnitClassDef.from_dict(d)
 		classes[c.id] = c
-		class_order.append(String(c.id))
+		all_class_order.append(String(c.id))
+		if c.tier <= 1:
+			class_order.append(String(c.id))
+	for id in classes:
+		var c: UnitClassDef = classes[id]
+		if c.promotes_from != &"":
+			if classes.has(c.promotes_from):
+				classes[c.promotes_from].promotes_to.append(c.id)
+			else:
+				push_error("Class %s promotes from unknown class %s" % [id, c.promotes_from])
 
 
 func _load_maps() -> void:

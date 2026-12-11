@@ -1,0 +1,105 @@
+[gd_resource type="Resource" script_class="SkillTree" load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_tree.gd" id="1_tree"]
+[ext_resource type="Script" path="res://scripts/data/skill_node.gd" id="2_node"]
+
+[sub_resource type="Resource" id="assassin_0_0_0"]
+script = ExtResource("2_node")
+id = &"assassin.0.0.0"
+display_name = "Shadow"
+description = "+3 Spd"
+branch = 0
+tier = 0
+cost = 2
+required_level = 25
+requires = Array[StringName]([])
+exclusive_group = &"assassin.0.0"
+stat_bonus = {
+"spd": 3
+}
+ability = &""
+
+[sub_resource type="Resource" id="assassin_0_0_1"]
+script = ExtResource("2_node")
+id = &"assassin.0.0.1"
+display_name = "Cruelty"
+description = "+3 Skl"
+branch = 0
+tier = 0
+cost = 2
+required_level = 25
+requires = Array[StringName]([])
+exclusive_group = &"assassin.0.0"
+stat_bonus = {
+"skl": 3
+}
+ability = &""
+
+[sub_resource type="Resource" id="assassin_0_1_0"]
+script = ExtResource("2_node")
+id = &"assassin.0.1.0"
+display_name = "Deadly Poison"
+description = "Ability: hits poison: -5 HP per turn for 3 turns (never lethal)"
+branch = 0
+tier = 1
+cost = 3
+required_level = 30
+requires = Array[StringName]([&"assassin.0.0.0", &"assassin.0.0.1"])
+exclusive_group = &"assassin.0.1"
+stat_bonus = {}
+ability = &"deadly_poison"
+
+[sub_resource type="Resource" id="assassin_0_1_1"]
+script = ExtResource("2_node")
+id = &"assassin.0.1.1"
+display_name = "Cutthroat"
+description = "+3 Str, +2 Skl"
+branch = 0
+tier = 1
+cost = 3
+required_level = 30
+requires = Array[StringName]([&"assassin.0.0.0", &"assassin.0.0.1"])
+exclusive_group = &"assassin.0.1"
+stat_bonus = {
+"str": 3,
+"skl": 2
+}
+ability = &""
+
+[sub_resource type="Resource" id="assassin_0_2_0"]
+script = ExtResource("2_node")
+id = &"assassin.0.2.0"
+display_name = "Shadow Strike"
+description = "Ability: attack ignoring all Def, no counter, once per battle"
+branch = 0
+tier = 2
+cost = 4
+required_level = 40
+requires = Array[StringName]([&"assassin.0.1.0", &"assassin.0.1.1"])
+exclusive_group = &"assassin.0.2"
+stat_bonus = {}
+ability = &"shadow_strike"
+
+[sub_resource type="Resource" id="assassin_0_2_1"]
+script = ExtResource("2_node")
+id = &"assassin.0.2.1"
+display_name = "Night Terror"
+description = "+4 Skl, +3 Spd"
+branch = 0
+tier = 2
+cost = 4
+required_level = 40
+requires = Array[StringName]([&"assassin.0.1.0", &"assassin.0.1.1"])
+exclusive_group = &"assassin.0.2"
+stat_bonus = {
+"skl": 4,
+"spd": 3
+}
+ability = &""
+
+[resource]
+script = ExtResource("1_tree")
+id = &"assassin"
+display_name = "Assassin skills"
+branch_names = Array[String](["Nightblade"])
+nodes = Array[ExtResource("2_node")]([SubResource("assassin_0_0_0"), SubResource("assassin_0_0_1"), SubResource("assassin_0_1_0"), SubResource("assassin_0_1_1"), SubResource("assassin_0_2_0"), SubResource("assassin_0_2_1")])

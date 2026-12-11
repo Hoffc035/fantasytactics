@@ -18,10 +18,20 @@ extends RefCounted
 ##   splash_on_attack  BattleState._do_attack
 ##   intercept         BattleState.guard_redirect
 ##   refresh_on_kill   BattleState._after_offense
-##   canto             BattleState._after_offense
-## Active effects: attack, heal, teleport, rescue, drop, steal, unlock (see execute()).
+##   canto             BattleState._after_offense ("full": true = Hit and Run)
+##   low_hp_frenzy     Combat.strike (Blood Rage)
+##   unmoved_attack_bonus  Combat.strike (Steady Shot)
+##   crit_bonus        Combat.strike (Swordmaster)
+##   aura              Combat.aura_bonus, BattleState.start_phase (Sanctuary cleanse)
+##   hidden_unless_attacked  BattleState.is_hidden_from (Hide)
+##   vanish_on_kill    BattleState._after_offense, is_hidden_from
+##   zone_of_control   Pathfinder.reachable (Hold the Line)
+##   lifesteal         BattleState._do_attack (Bloodthirst)
+## Active effects: attack, heal, teleport, rescue, drop, steal, unlock, taunt (see execute()).
+## Attack options (attack_opts): crit_bonus, vs_res (hit Res, Dragon Breath), status_on_hit
+## + status_turns (Ice, Pinning Shot). Teleport may set "status" on the user (Leap).
 
-const ACTIVE_EFFECTS := ["attack", "heal", "teleport", "rescue", "drop", "steal", "unlock"]
+const ACTIVE_EFFECTS := ["attack", "heal", "teleport", "rescue", "drop", "steal", "unlock", "taunt"]
 
 
 static func def(a: StringName) -> Dictionary:
@@ -56,7 +66,8 @@ static func range_of(u: BattleUnit, a: StringName) -> Vector2i:
 static func attack_opts(a: StringName) -> Dictionary:
 	var d := def(a)
 	var o := {}
-	for k in ["single_strike", "no_counter", "might_bonus", "def_mult", "splash_pct", "radius"]:
+	for k in ["single_strike", "no_counter", "might_bonus", "def_mult", "splash_pct", "radius",
+			"crit_bonus", "vs_res", "status_on_hit", "status_turns"]:
 		if d.has(k):
 			o[k] = d[k]
 	o["ability"] = a
@@ -101,6 +112,12 @@ static func targets(state: BattleState, u: BattleUnit, a: StringName, from: Vect
 					var dist := HexGrid.distance(from, o.pos)
 					if dist >= rng.x and dist <= rng.y:
 						units.append(o)
+			units = state.apply_taunt(u, units)
+		"taunt":
+			for o in state.units:
+				if o.is_on_map() and state.is_enemy(o, u) and HexGrid.distance(from, o.pos) <= int(d.get("radius", 2)):
+					cells.append(from)
+					break
 		"heal":
 			for o in state.units:
 				if o != u and o.is_on_map() and o.team == u.team and o.hp < o.max_hp():
@@ -142,7 +159,7 @@ static func targets(state: BattleState, u: BattleUnit, a: StringName, from: Vect
 
 ## True if the ability needs cells (rather than units) as targets.
 static func targets_cells(a: StringName) -> bool:
-	return effect(a) in ["teleport", "drop", "unlock"]
+	return effect(a) in ["teleport", "drop", "unlock", "taunt"]
 
 
 ## How many unit targets the ability takes (Volley: 2).
@@ -172,11 +189,19 @@ static func execute(state: BattleState, u: BattleUnit, a: StringName, chosen: Ar
 			state._after_offense(u, killed, res)
 		"heal":
 			var t: BattleUnit = chosen[0]
-			var amount := int(d.get("base", 8)) + u.stat(str(d.get("stat", "mag"))) * int(d.get("stat_pct", 50)) / 100
-			amount = mini(amount, t.max_hp() - t.hp)
-			t.hp += amount
-			res["events"].append({"cell": t.pos, "text": "+%d" % amount, "color": "#7dff7d"})
-			state.add_log("%s recovers %d HP" % [t.display_name, amount])
+			var power := int(d.get("base", 8)) + u.stat(str(d.get("stat", "mag"))) * int(d.get("stat_pct", 50)) / 100
+			var healed: Array[BattleUnit] = [t]
+			if d.has("splash_radius"):  # Mass Heal: allies next to the target too
+				for o in state.units:
+					if o != t and o.is_on_map() and o.team == u.team and HexGrid.distance(o.pos, t.pos) <= int(d["splash_radius"]):
+						healed.append(o)
+			for h in healed:
+				var amount := mini(power, h.max_hp() - h.hp)
+				if amount <= 0:
+					continue
+				h.hp += amount
+				res["events"].append({"cell": h.pos, "text": "+%d" % amount, "color": "#7dff7d"})
+				state.add_log("%s recovers %d HP" % [h.display_name, amount])
 			state._grant_xp(u, int(d.get("xp", 0)), res)
 			u.spend_use(a)
 			state._after_offense(u, false, res)
@@ -185,6 +210,8 @@ static func execute(state: BattleState, u: BattleUnit, a: StringName, chosen: Ar
 			u.moved = true
 			u.move_spent = 0
 			u.spend_use(a)
+			if d.has("status"):  # Leap: empowered attack this turn
+				state.add_status(u, str(d["status"]), int(d.get("status_turns", 1)))
 			res["path"] = [cell]
 			res["teleport"] = true
 		"rescue":
@@ -214,6 +241,17 @@ static func execute(state: BattleState, u: BattleUnit, a: StringName, chosen: Ar
 			res["events"].append({"cell": t.pos, "text": "Stolen!", "color": "#ffd75e"})
 			state.add_log("%s steals %d gold and %s's weapon" % [u.display_name, gold, t.display_name])
 			state._grant_xp(u, 10, res)
+			u.spend_use(a)
+			state._after_offense(u, false, res)
+		"taunt":
+			var n := 0
+			for o in state.units:
+				if o.is_on_map() and state.is_enemy(o, u) and HexGrid.distance(o.pos, u.pos) <= int(d.get("radius", 2)):
+					state.add_status(o, "taunted", int(d.get("turns", 1)), {"by": u.id})
+					res["events"].append({"cell": o.pos, "text": "Taunted", "color": "#ff8a8a"})
+					n += 1
+			state.add_log("%s taunts %d enem%s" % [u.display_name, n, "y" if n == 1 else "ies"])
+			state._grant_xp(u, 5 * n, res)
 			u.spend_use(a)
 			state._after_offense(u, false, res)
 		"unlock":

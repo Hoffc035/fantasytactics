@@ -8,9 +8,16 @@
 	"effective_multiplier": 2,
 	"true_hit": true,
 	"permadeath": false,
+	"promotion": {
+		"_comment": "tiers: tier -> level a unit needs to promote into a class of that tier. A unit can't level past the next tier's level until it promotes (tier 1 stops at 20, tier 2 at 50). skill_points = bonus points granted on promotion.",
+		"tiers": {"2": 20, "3": 50},
+		"skill_points": 2
+	},
 	"xp": {
 		"per_level": 100,
-		"max_level": 20,
+		"per_level_step_from": 20,
+		"per_level_step": 5,
+		"max_level": 60,
 		"skill_points_per_level": 1,
 		"hit_base": 10,
 		"hit_level_diff": 1,

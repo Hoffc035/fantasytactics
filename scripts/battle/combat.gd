@@ -33,30 +33,54 @@ static func strike(state: BattleState, att: BattleUnit, tgt: BattleUnit, tgt_pos
 	var tw: Dictionary = tgt.weapon()
 	var tri := triangle(w, tw)
 	var magic := str(w.get("damage", "physical")) == "magic"
+	var initiator := bool(opts.get("initiator", false))
+	var att_pos: Vector2i = opts.get("att_pos", att.pos)
 	var terr: TerrainDef = state.terrain_at(tgt_pos)
+	# Fliers get no cover from terrain.
+	var terr_def := 0 if tgt.move_type() == &"flying" else terr.defense
+	var terr_avoid := 0 if tgt.move_type() == &"flying" else terr.avoid
 	var might := int(w.get("might", 0)) + int(opts.get("might_bonus", 0))
+	if initiator:
+		might += att.status_sum("might")  # Leap
 	var eff := is_effective(att, tgt)
 	if eff:
 		might *= int(r.get("effective_multiplier", 2))
 	var power := (att.stat("mag") if magic else att.stat("str")) + might + tri * int(r.get("triangle_damage", 1))
-	# Trample: bonus for hexes moved this turn before starting the fight.
-	if bool(opts.get("initiator", false)):
-		var att_pos: Vector2i = opts.get("att_pos", att.pos)
+	var crit_bonus := int(opts.get("crit_bonus", 0))
+	if initiator:
+		# Trample: bonus for hexes moved this turn before starting the fight.
 		for d in att.defs_with_effect("momentum"):
 			var hexes := HexGrid.distance(att.turn_start_pos, att_pos)
 			power += mini(hexes * int(d.get("per_hex", 1)), int(d.get("max", 5)))
-	var def_stat := "res" if magic else "def"
+		# Steady Shot: attacking from where it started the turn.
+		if att_pos == att.turn_start_pos:
+			for d in att.defs_with_effect("unmoved_attack_bonus"):
+				power += int(d.get("damage", 0))
+				crit_bonus += int(d.get("crit", 0))
+	else:
+		# Counter Stance: extra crit on counters.
+		for d in att.defs_with_effect("vantage_vs"):
+			crit_bonus += int(d.get("crit_bonus", 0))
+	# Blood Rage: stronger while badly hurt.
+	for d in att.defs_with_effect("low_hp_frenzy"):
+		if att.hp * 100 < att.max_hp() * int(d.get("threshold_pct", 50)):
+			power += int(d.get("damage", 0))
+			crit_bonus += int(d.get("crit", 0))
+	for d in att.defs_with_effect("crit_bonus"):  # Swordmaster
+		crit_bonus += int(d.get("crit", 0))
+	var def_stat := "res" if magic or bool(opts.get("vs_res", false)) else "def"
 	var base_def := tgt.stat(def_stat)
 	# Stand Firm: defender bonus while it hasn't moved this turn.
 	if tgt_pos == tgt.turn_start_pos:
 		for d in tgt.defs_with_effect("stat_if_unmoved"):
 			base_def += int(d.get("stats", {}).get(def_stat, 0))
+	base_def += aura_bonus(state, tgt, tgt_pos, def_stat)
 	if opts.has("def_mult"):
 		base_def = int(floor(base_def * float(opts["def_mult"])))
-	var defense := base_def + terr.defense
+	var defense := base_def + terr_def
 	var hit := int(w.get("hit", 80)) + att.stat("skl") * 2 + att.stat("lck") / 2 + tri * int(r.get("triangle_hit", 15))
-	var avoid := tgt.stat("spd") * 2 + tgt.stat("lck") + terr.avoid
-	var crit := int(w.get("crit", 0)) + att.stat("skl") / 2 - tgt.stat("lck")
+	var avoid := tgt.stat("spd") * 2 + tgt.stat("lck") + terr_avoid
+	var crit := int(w.get("crit", 0)) + att.stat("skl") / 2 - tgt.stat("lck") + crit_bonus
 	return {
 		"dmg": maxi(0, power - defense),
 		"hit": clampi(hit - avoid, 0, 100),
@@ -65,6 +89,18 @@ static func strike(state: BattleState, att: BattleUnit, tgt: BattleUnit, tgt_pos
 		"effective": eff,
 		"lethal": lethal_chance(att),
 	}
+
+
+## Sanctuary / Shield Aura: stat bonus `u` gets at `pos` from allies' auras (not its own).
+static func aura_bonus(state: BattleState, u: BattleUnit, pos: Vector2i, stat_key: String) -> int:
+	var total := 0
+	for o in state.units:
+		if o == u or not o.is_on_map() or o.team != u.team:
+			continue
+		for d in o.defs_with_effect("aura"):
+			if HexGrid.distance(o.pos, pos) <= int(d.get("radius", 1)):
+				total += int(d.get("stats", {}).get(stat_key, 0))
+	return total
 
 
 ## Assassinate: % chance per hit to defeat the target outright.
@@ -86,10 +122,11 @@ static func doubles(a: BattleUnit, b: BattleUnit) -> bool:
 	return a.stat("spd") >= b.stat("spd") + int(GameData.rules.get("double_threshold", 4))
 
 
-## Brace: the defender strikes first against this attacker.
+## Brace / Counter Stance: the defender strikes first against this attacker.
 static func has_vantage(tgt: BattleUnit, att: BattleUnit) -> bool:
 	for d in tgt.defs_with_effect("vantage_vs"):
-		if String(att.move_type()) == str(d.get("move_type", "")):
+		var mt := str(d.get("move_type", ""))
+		if mt == "any" or String(att.move_type()) == mt:
 			return true
 	return false
 
@@ -161,8 +198,13 @@ static func resolve(state: BattleState, att: BattleUnit, tgt: BattleUnit, opts: 
 			saved = bool(dr["saved"])
 			if b.is_alive():
 				for pd in a.defs_with_effect("poison_on_hit"):
-					state.add_status(b, "poison", int(pd.get("turns", 3)), {"damage": int(pd.get("damage", 3))})
+					var pdmg := int(pd.get("damage", 3))
+					if pdmg >= int(b.statuses.get("poison", {}).get("damage", 0)):
+						state.add_status(b, "poison", int(pd.get("turns", 3)), {"damage": pdmg})
 					poisoned = true
+				# Ice / Pinning Shot: the ability's status lands on a hit by the attacker.
+				if a == att and opts.has("status_on_hit"):
+					state.add_status(b, str(opts["status_on_hit"]), int(opts.get("status_turns", 1)))
 		strikes.append({"by": a.id, "target": b.id, "hit": hit, "crit": crit, "dmg": dmg,
 			"lethal": lethal, "saved": saved, "poisoned": poisoned})
 	return {"strikes": strikes, "att_died": not att.is_alive(), "def_died": not tgt.is_alive()}

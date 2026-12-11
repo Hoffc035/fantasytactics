@@ -1,0 +1,105 @@
+[gd_resource type="Resource" script_class="SkillTree" load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_tree.gd" id="1_tree"]
+[ext_resource type="Script" path="res://scripts/data/skill_node.gd" id="2_node"]
+
+[sub_resource type="Resource" id="sniper_0_0_0"]
+script = ExtResource("2_node")
+id = &"sniper.0.0.0"
+display_name = "Keen Sight"
+description = "+3 Skl"
+branch = 0
+tier = 0
+cost = 2
+required_level = 25
+requires = Array[StringName]([])
+exclusive_group = &"sniper.0.0"
+stat_bonus = {
+"skl": 3
+}
+ability = &""
+
+[sub_resource type="Resource" id="sniper_0_0_1"]
+script = ExtResource("2_node")
+id = &"sniper.0.0.1"
+display_name = "Power Draw"
+description = "+3 Str"
+branch = 0
+tier = 0
+cost = 2
+required_level = 25
+requires = Array[StringName]([])
+exclusive_group = &"sniper.0.0"
+stat_bonus = {
+"str": 3
+}
+ability = &""
+
+[sub_resource type="Resource" id="sniper_0_1_0"]
+script = ExtResource("2_node")
+id = &"sniper.0.1.0"
+display_name = "Pinning Shot"
+description = "Ability: a hit stops the target moving next turn, twice per battle"
+branch = 0
+tier = 1
+cost = 3
+required_level = 30
+requires = Array[StringName]([&"sniper.0.0.0", &"sniper.0.0.1"])
+exclusive_group = &"sniper.0.1"
+stat_bonus = {}
+ability = &"pinning_shot"
+
+[sub_resource type="Resource" id="sniper_0_1_1"]
+script = ExtResource("2_node")
+id = &"sniper.0.1.1"
+display_name = "Marksmanship"
+description = "+3 Str, +2 Skl"
+branch = 0
+tier = 1
+cost = 3
+required_level = 30
+requires = Array[StringName]([&"sniper.0.0.0", &"sniper.0.0.1"])
+exclusive_group = &"sniper.0.1"
+stat_bonus = {
+"str": 3,
+"skl": 2
+}
+ability = &""
+
+[sub_resource type="Resource" id="sniper_0_2_0"]
+script = ExtResource("2_node")
+id = &"sniper.0.2.0"
+display_name = "Headshot"
+description = "Ability: 5% + Skl/4 chance per hit to defeat instantly"
+branch = 0
+tier = 2
+cost = 4
+required_level = 40
+requires = Array[StringName]([&"sniper.0.1.0", &"sniper.0.1.1"])
+exclusive_group = &"sniper.0.2"
+stat_bonus = {}
+ability = &"headshot"
+
+[sub_resource type="Resource" id="sniper_0_2_1"]
+script = ExtResource("2_node")
+id = &"sniper.0.2.1"
+display_name = "Legend"
+description = "+4 Str, +4 Skl"
+branch = 0
+tier = 2
+cost = 4
+required_level = 40
+requires = Array[StringName]([&"sniper.0.1.0", &"sniper.0.1.1"])
+exclusive_group = &"sniper.0.2"
+stat_bonus = {
+"str": 4,
+"skl": 4
+}
+ability = &""
+
+[resource]
+script = ExtResource("1_tree")
+id = &"sniper"
+display_name = "Sniper skills"
+branch_names = Array[String](["Deadshot"])
+nodes = Array[ExtResource("2_node")]([SubResource("sniper_0_0_0"), SubResource("sniper_0_0_1"), SubResource("sniper_0_1_0"), SubResource("sniper_0_1_1"), SubResource("sniper_0_2_0"), SubResource("sniper_0_2_1")])

@@ -106,10 +106,148 @@
 			"name": "Lockpick", "kind": "active", "effect": "unlock", "range": [0, 1],
 			"opens": {"door": "floor", "chest": "plain"}, "chest_gold": 150,
 			"description": "Open a door or chest on or next to it. Chests hold 150 gold."
+		},
+		"blood_rage": {
+			"name": "Blood Rage", "kind": "passive", "effect": "low_hp_frenzy", "threshold_pct": 50, "damage": 4, "crit": 20,
+			"description": "Below half HP: +4 damage and +20 crit."
+		},
+		"taunt": {
+			"name": "Taunt", "kind": "active", "effect": "taunt", "radius": 2, "turns": 1, "range": [0, 0],
+			"description": "Enemies within 2 hexes are taunted on their next turn: whenever this unit is in their reach, it is the only one they can attack."
+		},
+		"mend": {
+			"name": "Mend", "kind": "active", "effect": "heal", "range": [1, 3], "base": 12, "stat": "mag", "stat_pct": 50, "xp": 12,
+			"description": "Restores 12 + half Mag HP to an ally up to 3 hexes away."
+		},
+		"sanctuary": {
+			"name": "Sanctuary", "kind": "passive", "effect": "aura", "radius": 1, "stats": {"res": 3}, "cleanse": ["poison"],
+			"description": "Adjacent allies get +3 Res and are cured of poison at the start of their turn."
+		},
+		"fire_spell": {
+			"name": "Fire", "kind": "active", "effect": "attack", "might_bonus": 3,
+			"description": "Attack with fire: +3 might."
+		},
+		"ice_spell": {
+			"name": "Ice", "kind": "active", "effect": "attack", "status_on_hit": "chilled", "status_turns": 1,
+			"description": "Attack with ice: a hit leaves the target with -2 movement on its next turn."
+		},
+		"thunder_spell": {
+			"name": "Thunder", "kind": "active", "effect": "attack", "crit_bonus": 15,
+			"description": "Attack with thunder: +15 crit."
+		},
+		"steady_shot": {
+			"name": "Steady Shot", "kind": "passive", "effect": "unmoved_attack_bonus", "damage": 3, "crit": 20,
+			"description": "Attacking without having moved this turn: +3 damage and +20 crit."
+		},
+		"hide": {
+			"name": "Hide", "kind": "passive", "effect": "hidden_unless_attacked", "reveal_range": 2,
+			"description": "Enemies 3 or more hexes away can't target it, unless it attacked on its last turn."
+		},
+		"hold_the_line": {
+			"name": "Hold the Line", "kind": "passive", "effect": "zone_of_control",
+			"description": "Enemies that move next to it must stop there."
+		},
+		"leap": {
+			"name": "Leap", "kind": "active", "effect": "teleport", "range": [1, 3], "pre_move": true, "uses": 2,
+			"status": "leaping", "status_turns": 1,
+			"description": "Instead of moving, jump to any empty hex up to 3 away, over anything. Its attack this turn gets +3 might. Twice per battle."
+		},
+		"dragon_breath": {
+			"name": "Dragon Breath", "kind": "active", "effect": "attack", "uses": 2, "range": [1, 2], "vs_res": true,
+			"single_strike": true, "no_counter": true,
+			"description": "Fire breath at range 1-2 that hits Res instead of Def. No counterattack. Twice per battle."
+		},
+		"hit_and_run": {
+			"name": "Hit and Run", "kind": "passive", "effect": "canto", "full": true,
+			"description": "After attacking or using an ability, it can move again with its full movement."
+		},
+		"vanish": {
+			"name": "Vanish", "kind": "passive", "effect": "vanish_on_kill", "turns": 2,
+			"description": "After defeating an enemy, it can't be targeted until its next turn."
+		},
+		"counter_stance": {
+			"name": "Counter Stance", "kind": "passive", "effect": "vantage_vs", "move_type": "any", "crit_bonus": 15,
+			"description": "Strikes first whenever it is attacked, with +15 crit on counters."
+		},
+		"savage_cleave": {
+			"name": "Savage Cleave", "kind": "passive", "effect": "splash_on_attack", "splash_pct": 75, "radius": 1,
+			"description": "When it attacks and hits, enemies next to the target take 75% damage."
+		},
+		"bloodthirst": {
+			"name": "Bloodthirst", "kind": "passive", "effect": "lifesteal", "pct": 50,
+			"description": "Heals half of the damage it deals."
+		},
+		"unyielding": {
+			"name": "Unyielding", "kind": "passive", "effect": "survive_lethal", "uses": 2,
+			"description": "Survives the first two lethal hits of a battle with 1 HP."
+		},
+		"mass_heal": {
+			"name": "Mass Heal", "kind": "active", "effect": "heal", "range": [1, 3], "base": 10, "stat": "mag", "stat_pct": 50,
+			"splash_radius": 1, "uses": 2, "xp": 20,
+			"description": "Restores 10 + half Mag HP to an ally up to 3 hexes away and every ally next to it. Twice per battle."
+		},
+		"holy_light": {
+			"name": "Holy Light", "kind": "active", "effect": "attack", "uses": 1, "might_bonus": 8, "single_strike": true, "no_counter": true,
+			"description": "A blast of light with +8 might. No counterattack. Once per battle."
+		},
+		"chain_lightning": {
+			"name": "Chain Lightning", "kind": "active", "effect": "attack", "targets": 2, "crit_bonus": 15, "single_strike": true, "no_counter": true,
+			"description": "One bolt at each of two enemies in range, +15 crit. No counterattacks."
+		},
+		"meteor_storm": {
+			"name": "Meteor Storm", "kind": "active", "effect": "attack", "uses": 1, "range": [3, 5], "might_bonus": 5,
+			"splash_pct": 50, "radius": 1, "single_strike": true, "no_counter": true,
+			"description": "Strike at range 3-5 with +5 might; enemies next to the target take 50%. Once per battle."
+		},
+		"pinning_shot": {
+			"name": "Pinning Shot", "kind": "active", "effect": "attack", "uses": 2, "status_on_hit": "pinned", "status_turns": 1,
+			"description": "A hit pins the target: it can't move on its next turn. Twice per battle."
+		},
+		"headshot": {
+			"name": "Headshot", "kind": "passive", "effect": "lethal_chance", "base": 5, "stat": "skl", "stat_pct": 25,
+			"description": "Each hit has a 5% + quarter Skl chance to defeat the target outright."
+		},
+		"ghillie": {
+			"name": "Ghillie Suit", "kind": "passive", "effect": "hidden_on", "terrain": ["forest", "mountain", "village", "fort"], "reveal_range": 1,
+			"description": "In forest, mountains, villages or forts, enemies can only target it from an adjacent hex."
+		},
+		"shield_aura": {
+			"name": "Shield Aura", "kind": "passive", "effect": "aura", "radius": 1, "stats": {"def": 2},
+			"description": "Adjacent allies get +2 Def."
+		},
+		"skystrike": {
+			"name": "Skystrike", "kind": "active", "effect": "attack", "uses": 2, "def_mult": 0.5, "no_counter": true,
+			"description": "Diving attack that ignores half of the target's Def. No counterattack. Twice per battle."
+		},
+		"inferno_breath": {
+			"name": "Inferno Breath", "kind": "active", "effect": "attack", "uses": 1, "range": [1, 2], "vs_res": true, "might_bonus": 4,
+			"splash_pct": 50, "radius": 1, "single_strike": true, "no_counter": true,
+			"description": "Huge breath at range 1-2 with +4 might that hits Res; enemies next to the target take 50%. Once per battle."
+		},
+		"deadly_poison": {
+			"name": "Deadly Poison", "kind": "passive", "effect": "poison_on_hit", "damage": 5, "turns": 3,
+			"description": "Hits poison the target: it loses 5 HP at the start of each of its next 3 turns (never below 1)."
+		},
+		"shadow_strike": {
+			"name": "Shadow Strike", "kind": "active", "effect": "attack", "uses": 1, "def_mult": 0.0, "no_counter": true,
+			"description": "Attack that ignores all of the target's Def. No counterattack. Once per battle."
+		},
+		"iaijutsu": {
+			"name": "Iaijutsu", "kind": "active", "effect": "attack", "uses": 2, "crit_bonus": 30, "single_strike": true,
+			"description": "One lightning draw with +30 crit. Twice per battle."
+		},
+		"swordmaster": {
+			"name": "Swordmaster", "kind": "passive", "effect": "crit_bonus", "crit": 15,
+			"description": "+15 crit on every strike."
 		}
 	},
 	"statuses": {
 		"poison": {"name": "Poisoned", "color": "#b46ee6"},
-		"disarmed": {"name": "Disarmed", "color": "#e6c06e"}
+		"disarmed": {"name": "Disarmed", "color": "#e6c06e"},
+		"taunted": {"name": "Taunted", "color": "#e66e6e"},
+		"chilled": {"name": "Chilled", "color": "#8fd8ff", "move": -2},
+		"pinned": {"name": "Pinned", "color": "#c0c0c0", "move": -99},
+		"leaping": {"name": "Leaping", "color": "#ffd0a0", "might": 3},
+		"vanished": {"name": "Vanished", "color": "#606080"}
 	}
 }

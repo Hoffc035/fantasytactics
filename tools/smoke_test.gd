@@ -15,6 +15,7 @@ func _ready() -> void:
 	_test_world_map()
 	await _test_world_scene()
 	preload("res://tools/ability_tests.gd").new().run(check)
+	preload("res://tools/promotion_tests.gd").new().run(check)
 	print("SMOKE TEST %s (%d failure(s))" % ["PASSED" if failures == 0 else "FAILED", failures])
 	get_tree().quit(1 if failures > 0 else 0)
 
@@ -38,10 +39,10 @@ func _test_hex() -> void:
 
 
 func _test_data() -> void:
-	check(GameData.classes.size() == 6, "six classes")
+	check(GameData.class_order.size() == 6, "six base classes")
 	for id in GameData.classes:
 		var c: UnitClassDef = GameData.classes[id]
-		check(c.skill_tree != null and c.skill_tree.nodes.size() == 12, "%s skill tree loaded" % id)
+		check(c.skill_tree != null and c.skill_tree.nodes.size() == (12 if c.tier == 1 else 6), "%s skill tree loaded" % id)
 		check(not c.weapon_data().is_empty(), "%s weapon" % id)
 	check(GameData.challenges.size() >= 4, "challenges")
 
