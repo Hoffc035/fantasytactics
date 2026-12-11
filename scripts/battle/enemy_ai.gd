@@ -12,6 +12,7 @@ extends RefCounted
 ## once-per-battle Impale / Meteor only when they should kill), Heal on hurt allies, and
 ## Blink as an extra way to reach a spot. After acting it makes a Canto move to the
 ## safest hex, and Rampage lets it act again. It never uses Rescue, Steal or Lockpick.
+## Taunt: it taunts when 2+ foes are in reach, and taunted units go for the taunter.
 
 ## Returns {"move_to": Vector2i, "blink": bool, "action": Dictionary, "target": int}.
 ## "action" is the action to send after moving (attack / ability), or {} to wait.
@@ -31,6 +32,7 @@ static func plan(state: BattleState, u: BattleUnit) -> Dictionary:
 			if not candidates.has(p):
 				candidates[p] = true
 
+	var taunter := int(u.statuses.get("taunted", {}).get("by", -1)) if u.has_status("taunted") else -1
 	var best_score := -INF
 	var best := {}
 	for p in candidates:
@@ -39,6 +41,8 @@ static func plan(state: BattleState, u: BattleUnit) -> Dictionary:
 			terrain_bonus -= 0.5  # prefer walking when it gets there too
 		for opt in _options_from(state, u, p):
 			var score: float = opt["score"] + terrain_bonus
+			if taunter >= 0 and _targets_of(opt["action"]).has(taunter):
+				score += 50.0  # taunted: go for the taunter when it can
 			if score > best_score:
 				best_score = score
 				best = {"move_to": p, "blink": candidates[p], "action": opt["action"]}
@@ -63,6 +67,12 @@ static func plan(state: BattleState, u: BattleUnit) -> Dictionary:
 			best_d = d
 			best_p = p
 	return {"move_to": best_p, "blink": false, "action": {}, "target": -1}
+
+
+static func _targets_of(action: Dictionary) -> Array:
+	if action.has("target"):
+		return [int(action["target"])]
+	return action.get("targets", [])
 
 
 ## Every action worth considering from `p`: [{"score", "action"}].
@@ -100,6 +110,21 @@ static func _options_from(state: BattleState, u: BattleUnit, p: Vector2i) -> Arr
 				else:
 					for e in scored:
 						out.append({"score": float(e[0]), "action": {"type": "ability", "unit": u.id, "ability": ab, "targets": [e[1].id]}})
+			"taunt":
+				if not tg["cells"].is_empty():
+					var n := 0
+					for e in state.units:
+						if e.is_on_map() and state.is_enemy(e, u) and HexGrid.distance(e.pos, p) <= int(d.get("radius", 2)):
+							n += 1
+					# Worth it only when it shields a softer ally nearby.
+					var shields := false
+					for a in state.units:
+						if a != u and a.is_on_map() and a.team == u.team and HexGrid.distance(a.pos, p) <= 3 \
+								and a.stat("def") + a.stat("res") < u.stat("def") + u.stat("res") - 4:
+							shields = true
+							break
+					if n >= 2 and shields and u.hp * 100 >= u.max_hp() * 50:
+						out.append({"score": 4.0 * n, "action": {"type": "ability", "unit": u.id, "ability": ab, "cell": p}})
 			"heal":
 				for t in tg["units"]:
 					var missing: int = t.max_hp() - t.hp

@@ -1,20 +1,20 @@
 {
-	"_comment": "symbol is the character used in map rows. A move type missing from cost cannot enter.",
-	"move_types": ["foot", "mounted"],
+	"_comment": "symbol is the character used in map rows. A move type missing from cost cannot enter. Flying units get no defense or avoid from terrain (Combat.strike).",
+	"move_types": ["foot", "mounted", "flying"],
 	"terrain": [
-		{"id": "plain",    "name": "Plain",    "symbol": ".", "color": "#8fc46a", "defense": 0, "avoid": 0,  "heal": 0,  "glyph": "none",   "cost": {"foot": 1, "mounted": 1}},
-		{"id": "road",     "name": "Road",     "symbol": "=", "color": "#d6c79a", "defense": 0, "avoid": 0,  "heal": 0,  "glyph": "road",   "cost": {"foot": 1, "mounted": 1}},
-		{"id": "forest",   "name": "Forest",   "symbol": "f", "color": "#4f9a4a", "defense": 1, "avoid": 20, "heal": 0,  "glyph": "trees",  "cost": {"foot": 2, "mounted": 3}},
-		{"id": "mountain", "name": "Mountain", "symbol": "^", "color": "#9c8468", "defense": 2, "avoid": 30, "heal": 0,  "glyph": "peak",   "cost": {"foot": 3}},
-		{"id": "river",    "name": "River",    "symbol": "r", "color": "#4a95d6", "defense": 0, "avoid": -10,"heal": 0,  "glyph": "waves",  "cost": {"foot": 4}},
-		{"id": "water",    "name": "Deep water","symbol": "~","color": "#2a5fae", "defense": 0, "avoid": 0,  "heal": 0,  "glyph": "waves",  "cost": {}},
-		{"id": "bridge",   "name": "Bridge",   "symbol": "#", "color": "#a4774a", "defense": 0, "avoid": 0,  "heal": 0,  "glyph": "planks", "cost": {"foot": 1, "mounted": 1}},
-		{"id": "fort",     "name": "Fort",     "symbol": "T", "color": "#8d8d84", "defense": 2, "avoid": 20, "heal": 20, "glyph": "fort",   "cost": {"foot": 2, "mounted": 2}},
-		{"id": "village",  "name": "Village",  "symbol": "V", "color": "#b9b07a", "defense": 0, "avoid": 10, "heal": 10, "glyph": "house",  "cost": {"foot": 1, "mounted": 1}},
+		{"id": "plain",    "name": "Plain",    "symbol": ".", "color": "#8fc46a", "defense": 0, "avoid": 0,  "heal": 0,  "glyph": "none",   "cost": {"foot": 1, "mounted": 1, "flying": 1}},
+		{"id": "road",     "name": "Road",     "symbol": "=", "color": "#d6c79a", "defense": 0, "avoid": 0,  "heal": 0,  "glyph": "road",   "cost": {"foot": 1, "mounted": 1, "flying": 1}},
+		{"id": "forest",   "name": "Forest",   "symbol": "f", "color": "#4f9a4a", "defense": 1, "avoid": 20, "heal": 0,  "glyph": "trees",  "cost": {"foot": 2, "mounted": 3, "flying": 1}},
+		{"id": "mountain", "name": "Mountain", "symbol": "^", "color": "#9c8468", "defense": 2, "avoid": 30, "heal": 0,  "glyph": "peak",   "cost": {"foot": 3, "flying": 1}},
+		{"id": "river",    "name": "River",    "symbol": "r", "color": "#4a95d6", "defense": 0, "avoid": -10,"heal": 0,  "glyph": "waves",  "cost": {"foot": 4, "flying": 1}},
+		{"id": "water",    "name": "Deep water","symbol": "~","color": "#2a5fae", "defense": 0, "avoid": 0,  "heal": 0,  "glyph": "waves",  "cost": {"flying": 1}},
+		{"id": "bridge",   "name": "Bridge",   "symbol": "#", "color": "#a4774a", "defense": 0, "avoid": 0,  "heal": 0,  "glyph": "planks", "cost": {"foot": 1, "mounted": 1, "flying": 1}},
+		{"id": "fort",     "name": "Fort",     "symbol": "T", "color": "#8d8d84", "defense": 2, "avoid": 20, "heal": 20, "glyph": "fort",   "cost": {"foot": 2, "mounted": 2, "flying": 1}},
+		{"id": "village",  "name": "Village",  "symbol": "V", "color": "#b9b07a", "defense": 0, "avoid": 10, "heal": 10, "glyph": "house",  "cost": {"foot": 1, "mounted": 1, "flying": 1}},
 		{"id": "wall",     "name": "Wall",     "symbol": "W", "color": "#5d5a57", "defense": 0, "avoid": 0,  "heal": 0,  "glyph": "bricks", "cost": {}},
-		{"id": "gate",     "name": "Gate",     "symbol": "g", "color": "#7a6a55", "defense": 3, "avoid": 20, "heal": 10, "glyph": "gate",   "cost": {"foot": 1, "mounted": 1}},
-		{"id": "floor",    "name": "Castle floor","symbol": "_","color": "#a9a59a","defense": 0, "avoid": 0,  "heal": 0,  "glyph": "none",   "cost": {"foot": 1, "mounted": 1}},
+		{"id": "gate",     "name": "Gate",     "symbol": "g", "color": "#7a6a55", "defense": 3, "avoid": 20, "heal": 10, "glyph": "gate",   "cost": {"foot": 1, "mounted": 1, "flying": 1}},
+		{"id": "floor",    "name": "Castle floor","symbol": "_","color": "#a9a59a","defense": 0, "avoid": 0,  "heal": 0,  "glyph": "none",   "cost": {"foot": 1, "mounted": 1, "flying": 1}},
 		{"id": "door",     "name": "Locked door","symbol": "D","color": "#6b4a2e", "defense": 0, "avoid": 0,  "heal": 0,  "glyph": "door",   "cost": {}},
-		{"id": "chest",    "name": "Chest",    "symbol": "C", "color": "#a9a59a", "defense": 0, "avoid": 0,  "heal": 0,  "glyph": "chest",  "cost": {"foot": 1, "mounted": 1}}
+		{"id": "chest",    "name": "Chest",    "symbol": "C", "color": "#a9a59a", "defense": 0, "avoid": 0,  "heal": 0,  "glyph": "chest",  "cost": {"foot": 1, "mounted": 1, "flying": 1}}
 	]
 }

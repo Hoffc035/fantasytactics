@@ -11,6 +11,7 @@ var party_label: Label
 var detail_label: RichTextLabel
 var skills_box: VBoxContainer
 var selected_uid: String = ""
+var pending_promotion: String = ""  ## class id waiting for a second click to confirm
 
 
 func _ready() -> void:
@@ -82,7 +83,7 @@ func _ready() -> void:
 	detail_label.fit_content = true
 	right.add_child(detail_label)
 	var st := Label.new()
-	st.text = "Skill tree"
+	st.text = "Promotion and skill trees"
 	st.add_theme_color_override("font_color", Color(1, 0.85, 0.4))
 	right.add_child(st)
 	var scroll := ScrollContainer.new()
@@ -146,6 +147,7 @@ func _on_toggle(uid: String) -> void:
 
 func _on_pick_unit(uid: String) -> void:
 	selected_uid = uid
+	pending_promotion = ""
 	refresh()
 
 
@@ -158,16 +160,22 @@ func _refresh_unit() -> void:
 		return
 	var c := r.cls()
 	var eff := r.effective_stats()
-	var per_level: int = int(GameData.rules.get("xp", {}).get("per_level", 100))
-	var txt := "[b]%s[/b] - %s, level %d   XP %d/%d   Skill points %d\n" % [r.display_name, c.display_name, r.level, r.xp, per_level, r.skill_points]
+	var xp_text := "XP %d/%d" % [r.xp, r.xp_to_next()] if r.level < r.max_level() else "Max level %d" % r.max_level()
+	var tier_text := "" if c.tier <= 1 else "  (tier %d)" % c.tier
+	var txt := "[b]%s[/b] - %s%s, level %d   %s   Skill points %d\n" % [r.display_name, c.display_name, tier_text, r.level, xp_text, r.skill_points]
 	txt += "[i]%s[/i]\n" % c.description
 	var parts: Array[String] = []
 	for k in UnitClassDef.STAT_KEYS:
 		var bonus := int(eff.get(k, 0)) - int(r.stats.get(k, 0))
 		parts.append("%s %d%s" % [UnitClassDef.STAT_NAMES[k], int(eff.get(k, 0)), (" [color=#7dff7d](+%d)[/color]" % bonus) if bonus > 0 else ""])
 	txt += "  ".join(parts) + "\n"
-	txt += "Move %d (%s)   Weapon %s   Battles %d   Kills %d" % [c.move + r.move_bonus(), c.move_type, str(c.weapon_data().get("name", c.weapon)), r.battles, r.kills]
-	var abil := r.abilities()
+	txt += "Move %d (%s)   Range %s   Weapon %s   Battles %d   Kills %d" % [c.move + r.move_bonus(), c.move_type,
+		("%d" % c.range_min) if c.range_min == c.range_max else "%d-%d" % [c.range_min, c.range_max],
+		str(c.weapon_data().get("name", c.weapon)), r.battles, r.kills]
+	var abil: Array[StringName] = c.abilities.duplicate()
+	for a in r.abilities():
+		if not abil.has(a):
+			abil.append(a)
 	if not abil.is_empty():
 		var names: Array[String] = []
 		for a in abil:
@@ -175,9 +183,54 @@ func _refresh_unit() -> void:
 		txt += "\nAbilities: " + ", ".join(names)
 	detail_label.text = txt
 
-	var tree := r.skill_tree()
-	if tree == null:
+	_add_promotion(r)
+	var trees := r.skill_trees()
+	trees.reverse()  # newest class first
+	for tree in trees:
+		_add_tree(r, tree, trees.size() > 1)
+
+
+## Promotion choices once the unit can (or will soon be able to) promote.
+func _add_promotion(r: UnitRecord) -> void:
+	var c := r.cls()
+	if c.promotes_to.is_empty():
 		return
+	var head := Label.new()
+	var lvl: int = GameData.classes[c.promotes_to[0]].promotion_level()
+	head.text = "Promotion (level %d)" % lvl if r.level >= lvl else "Promotion: unlocks at level %d" % lvl
+	head.add_theme_font_size_override("font_size", 17)
+	head.add_theme_color_override("font_color", Color(0.6, 0.85, 1.0))
+	skills_box.add_child(head)
+	for to in c.promotes_to:
+		var t: UnitClassDef = GameData.classes[to]
+		var bonus: Array[String] = []
+		for k in UnitClassDef.STAT_KEYS:
+			var v := int(t.promotion_bonus.get(k, 0))
+			if v != 0:
+				bonus.append("%s%+d" % [UnitClassDef.STAT_NAMES[k], v])
+		var sig: Array[String] = []
+		for a in t.abilities:
+			sig.append(Abilities.display_name(a))
+		var btn := Button.new()
+		btn.text = "Promote to %s  (%s; %s)" % [t.display_name, ", ".join(bonus), ", ".join(sig)]
+		if pending_promotion == String(to):
+			btn.text = "Click again to promote to %s. This can't be undone." % t.display_name
+		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		var why := r.promote_block_reason(to)
+		btn.disabled = why != ""
+		btn.tooltip_text = t.description + ("\n" + why if why != "" else "\nPermanent. Keeps level, stats and every learned skill.")
+		btn.pressed.connect(_on_promote.bind(String(to)))
+		skills_box.add_child(btn)
+
+
+func _add_tree(r: UnitRecord, tree: SkillTree, show_title: bool) -> void:
+	if show_title:
+		var tl := Label.new()
+		tl.text = tree.display_name
+		tl.add_theme_font_size_override("font_size", 19)
+		tl.add_theme_color_override("font_color", Color(1, 0.85, 0.4))
+		skills_box.add_child(tl)
 	for b in range(tree.branch_names.size()):
 		var bl := Label.new()
 		bl.text = tree.branch_names[b]
@@ -200,7 +253,21 @@ func _refresh_unit() -> void:
 
 func _on_unlock(node_id: String) -> void:
 	var r := Session.world.find_unit(selected_uid)
-	if r and r.skill_tree() and r.skill_tree().unlock(r, StringName(node_id)):
+	var tree := r.tree_for(StringName(node_id)) if r else null
+	if tree and tree.unlock(r, StringName(node_id)):
+		Session.save()
+		changed.emit()
+	refresh()
+
+
+func _on_promote(class_id: String) -> void:
+	if pending_promotion != class_id:
+		pending_promotion = class_id
+		refresh()
+		return
+	pending_promotion = ""
+	var r := Session.world.find_unit(selected_uid)
+	if r and r.promote(StringName(class_id)):
 		Session.save()
 		changed.emit()
 	refresh()

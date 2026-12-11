@@ -116,7 +116,7 @@ ability = &""
 [sub_resource type="Resource" id="archer_1_0_1"]
 script = ExtResource("2_node")
 id = &"archer.1.0.1"
-display_name = "Scout"
+display_name = "Fleetfoot"
 description = "+1 Move"
 branch = 1
 tier = 0

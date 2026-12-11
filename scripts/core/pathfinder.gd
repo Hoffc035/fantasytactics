@@ -21,6 +21,12 @@ static func reachable(state: BattleState, unit: BattleUnit) -> Dictionary:
 		buckets[i] = []
 	buckets[0].append(start)
 	var passes_enemies := unit.has_trait("pass")
+	# Hold the Line: cells next to an enemy with zone of control end movement.
+	var zoc := {}
+	for o in state.units:
+		if o.is_on_map() and state.is_enemy(o, unit) and o.ability_with_effect("zone_of_control") != &"":
+			for n in HexGrid.neighbors(o.pos):
+				zoc[n] = true
 
 	for d in range(mv + 1):
 		var bucket: Array = buckets[d]
@@ -29,6 +35,8 @@ static func reachable(state: BattleState, unit: BattleUnit) -> Dictionary:
 			var cur: Vector2i = bucket[i]
 			i += 1
 			if int(dist[cur]) != d:
+				continue
+			if cur != start and zoc.has(cur):
 				continue
 			for n in HexGrid.neighbors(cur):
 				if not state.in_bounds(n):

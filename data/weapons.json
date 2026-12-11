@@ -5,5 +5,9 @@
 	"sword":  {"name": "Iron Sword",   "type": "sword",  "damage": "physical", "might": 5, "hit": 85, "crit": 0},
 	"dagger": {"name": "Steel Dagger", "type": "dagger", "damage": "physical", "might": 5, "hit": 95, "crit": 10},
 	"bow":    {"name": "Iron Bow",     "type": "bow",    "damage": "physical", "might": 8, "hit": 85, "crit": 5},
-	"tome":   {"name": "Fire Tome",    "type": "tome",   "damage": "magic",    "might": 4, "hit": 75, "crit": 0}
+	"tome":   {"name": "Fire Tome",    "type": "tome",   "damage": "magic",    "might": 4, "hit": 75, "crit": 0},
+	"short_bow": {"name": "Short Bow", "type": "bow",    "damage": "physical", "might": 6, "hit": 90, "crit": 5},
+	"light":  {"name": "Light Tome",   "type": "tome",   "damage": "magic",    "might": 3, "hit": 85, "crit": 0},
+	"dark":   {"name": "Dark Tome",    "type": "tome",   "damage": "magic",    "might": 5, "hit": 75, "crit": 0},
+	"katana": {"name": "Katana",       "type": "sword",  "damage": "physical", "might": 5, "hit": 90, "crit": 5}
 }

@@ -1,0 +1,105 @@
+[gd_resource type="Resource" script_class="SkillTree" load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_tree.gd" id="1_tree"]
+[ext_resource type="Script" path="res://scripts/data/skill_node.gd" id="2_node"]
+
+[sub_resource type="Resource" id="light_mage_0_0_0"]
+script = ExtResource("2_node")
+id = &"light_mage.0.0.0"
+display_name = "Devotion"
+description = "+3 Res"
+branch = 0
+tier = 0
+cost = 2
+required_level = 25
+requires = Array[StringName]([])
+exclusive_group = &"light_mage.0.0"
+stat_bonus = {
+"res": 3
+}
+ability = &""
+
+[sub_resource type="Resource" id="light_mage_0_0_1"]
+script = ExtResource("2_node")
+id = &"light_mage.0.0.1"
+display_name = "Grace"
+description = "+3 Mag"
+branch = 0
+tier = 0
+cost = 2
+required_level = 25
+requires = Array[StringName]([])
+exclusive_group = &"light_mage.0.0"
+stat_bonus = {
+"mag": 3
+}
+ability = &""
+
+[sub_resource type="Resource" id="light_mage_0_1_0"]
+script = ExtResource("2_node")
+id = &"light_mage.0.1.0"
+display_name = "Mass Heal"
+description = "Ability: heal an ally up to 3 away and every ally next to it, twice per battle"
+branch = 0
+tier = 1
+cost = 3
+required_level = 30
+requires = Array[StringName]([&"light_mage.0.0.0", &"light_mage.0.0.1"])
+exclusive_group = &"light_mage.0.1"
+stat_bonus = {}
+ability = &"mass_heal"
+
+[sub_resource type="Resource" id="light_mage_0_1_1"]
+script = ExtResource("2_node")
+id = &"light_mage.0.1.1"
+display_name = "Blessed"
+description = "+3 Res, +5 HP"
+branch = 0
+tier = 1
+cost = 3
+required_level = 30
+requires = Array[StringName]([&"light_mage.0.0.0", &"light_mage.0.0.1"])
+exclusive_group = &"light_mage.0.1"
+stat_bonus = {
+"res": 3,
+"hp": 5
+}
+ability = &""
+
+[sub_resource type="Resource" id="light_mage_0_2_0"]
+script = ExtResource("2_node")
+id = &"light_mage.0.2.0"
+display_name = "Holy Light"
+description = "Ability: +8 might blast, no counter, once per battle"
+branch = 0
+tier = 2
+cost = 4
+required_level = 40
+requires = Array[StringName]([&"light_mage.0.1.0", &"light_mage.0.1.1"])
+exclusive_group = &"light_mage.0.2"
+stat_bonus = {}
+ability = &"holy_light"
+
+[sub_resource type="Resource" id="light_mage_0_2_1"]
+script = ExtResource("2_node")
+id = &"light_mage.0.2.1"
+display_name = "Saint"
+description = "+4 Mag, +4 Res"
+branch = 0
+tier = 2
+cost = 4
+required_level = 40
+requires = Array[StringName]([&"light_mage.0.1.0", &"light_mage.0.1.1"])
+exclusive_group = &"light_mage.0.2"
+stat_bonus = {
+"mag": 4,
+"res": 4
+}
+ability = &""
+
+[resource]
+script = ExtResource("1_tree")
+id = &"light_mage"
+display_name = "Light Mage skills"
+branch_names = Array[String](["Radiance"])
+nodes = Array[ExtResource("2_node")]([SubResource("light_mage_0_0_0"), SubResource("light_mage_0_0_1"), SubResource("light_mage_0_1_0"), SubResource("light_mage_0_1_1"), SubResource("light_mage_0_2_0"), SubResource("light_mage_0_2_1")])

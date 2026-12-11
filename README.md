@@ -19,8 +19,8 @@ The hex grid, movement and turn rules are rebuilt from Frontline Tactics (see `d
 - **Towns** (houses with +): hire new units for gold. Later towns hire higher-level units.
 - **Training Grounds** (tent): the test maps, with preset units. Nothing is saved there.
 - **Landmarks** (stars): pay out a one-time gold find.
-- **Party (P)**: tick up to 6 units to deploy (tick order = deploy order), see stats and the **skill tree**,
-  and spend skill points.
+- **Party (P)**: tick up to 6 units to deploy (tick order = deploy order), see stats and the **skill trees**,
+  spend skill points, and **promote** units (level 20+, click the class twice to confirm).
 
 The map has 12 places: the main road (Bandits, Narrow Pass, Ford, Gate, Ardent Keep) and two optional
 battles (Raid the Hideout, Greywood Ambush).
@@ -35,10 +35,11 @@ battles (Raid the Hideout, Greywood Ambush).
 
 ### Smoke test
 `godot --headless --path . res://tools/smoke_test.tscn` plays every map AI-vs-AI and checks hex math,
-skill trees, XP, save/load, and every ability (`tools/ability_tests.gd`). It prints `SMOKE TEST PASSED`.
+skill trees, XP, save/load, every ability (`tools/ability_tests.gd`) and promotion plus every promoted
+class's signature ability (`tools/promotion_tests.gd`). It prints `SMOKE TEST PASSED`.
 
 ### Balance simulator
-`godot --headless --path . res://tools/balance_sim.tscn` (add `-- quick` for a faster, noisier run) prints
+`godot --headless --path . res://tools/balance_sim.tscn` (add `-- quick` for a faster, noisier run, and `base` or `promoted` to run only one half) prints
 class stat curves, duel and 3v3 squad win-rate matrices and level-gap checks. Re-run it after changing
 `data/classes.json`, `data/weapons.json` or `data/rules.json`. The reasoning behind the current numbers is in
 [docs/balance.md](docs/balance.md).
@@ -50,7 +51,7 @@ data/                      All tuning lives here (JSON + .tres), no code changes
   rules.json               weapon triangle, doubling, crits, XP curve, permadeath flag
   weapons.json             might / hit / crit / physical-or-magic per weapon
   terrain.json             terrain types, map symbols, defense / avoid / heal, move costs
-  classes.json             the six classes: stats, growths, caps, move, range, traits
+  classes.json             the six base classes and twelve promoted classes: stats, growths, caps, move, range, traits
   skill_trees/<class>.tres per-class skill tree resources (edit in the Inspector)
   maps/*.json + index.json map rows (one character per hex), spawns, enemy units and AI modes
   challenges.json          world challenges, unlock chain, enemy level bonus, rewards
@@ -72,7 +73,20 @@ scripts/world/             world map screen, WorldMapView (drawing, pan/zoom), P
 - **Weapon triangle**: sword > axe > lance > sword. Bow, tome and dagger are neutral.
 - **Classes**: Warrior (axe, high HP/Str), Mage (fire tome, range 1-2, magic vs Res), Archer (bow, range 2 only, no adjacent counter), Spearman (lance, effective vs mounted), Cavalry (sword, 7 move, mounted terrain limits), Thief (dagger, very fast, moves through enemies).
 - **Turns**: player phase, then enemy phase. Forts, villages and the gate heal at the start of your phase.
-- **XP**: 10 per hit, 30 per kill, adjusted by level difference; 100 XP per level; growths rolled per stat; 1 skill point per level.
+- **XP**: 10 per hit, 30 per kill, adjusted by level difference; 100 XP per level up to 20, then 5 more each level; growths rolled per stat; 1 skill point per level. Max level 60.
+- **Promotion**: at level 20 a base class promotes into one of two classes (below). Level, XP, stats and every learned
+  skill are kept; the unit gets a one-time stat bonus, the new class's growths and caps, its signature ability, +2 skill
+  points and a new skill tree (tiers at levels 25, 30 and 40). Base classes stop at level 20 until they promote; promoted
+  classes stop at 50, where a third tier will unlock later (`rules.json` promotion.tiers).
+
+| Base | Promotion | Promotion |
+|---|---|---|
+| Warrior | Berserker: Blood Rage (+4 damage, +20 crit below half HP) | Ironclad (move 4): Taunt (nearby foes must attack it) |
+| Mage | Light Mage (healer): Mend (heal at range 1-3), Sanctuary (adjacent allies +3 Res, cures poison) | Dark Mage (range 1-3): Fire / Ice / Thunder attacks |
+| Archer | Sniper (range 2-4, move 4): Steady Shot (+3 damage, +20 crit if unmoved) | Scout (range 1-2, move 7, slips past enemies): Hide (untargetable from 3+ hexes until it attacks) |
+| Spearman | Sentinel (move 4): Hold the Line (enemies next to it must stop) | Dragoon (range 1-2, move 6): Leap (jump 3 hexes, +3 might) |
+| Cavalry | Dragon Rider (flying axe, no terrain cover, bows are effective): Dragon Breath (range 1-2, hits Res) | Horse Archer (bow, range 2): Hit and Run (full move after acting) |
+| Thief | Assassin: Vanish (untargetable after a kill until its next turn) | Samurai (katana = sword): Counter Stance (strikes first when attacked) |
 - **Enemy AI** modes per unit: `aggressive` (advance and attack), `guard` (attack only what it can reach), `hold` (never moves).
 
 ## Abilities

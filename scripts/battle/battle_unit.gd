@@ -29,6 +29,7 @@ var move_spent: int = 0         ## movement cost used this turn (for Canto)
 var canto_move: int = -1        ## >= 0 while the unit is making its Canto move
 var carrying: int = -1          ## id of the ally this unit carries (Rescue)
 var carried_by: int = -1        ## id of the unit carrying this one
+var revealed: bool = false      ## attacked since its own turn began (Hide)
 
 
 func stat(key: String) -> int:
@@ -42,7 +43,16 @@ func max_hp() -> int:
 func move() -> int:
 	if canto_move >= 0:
 		return canto_move
-	return cls.move + move_bonus
+	return maxi(0, cls.move + move_bonus + status_sum("move"))
+
+
+## Total of a number that statuses carry in data/abilities.json "statuses" (Chilled: move -2,
+## Leaping: might +3).
+func status_sum(key: String) -> int:
+	var total := 0
+	for st in statuses:
+		total += int(GameData.statuses.get(st, {}).get(key, 0))
+	return total
 
 
 func move_type() -> StringName:
@@ -133,6 +143,9 @@ func active_abilities() -> Array[StringName]:
 
 func refresh_abilities() -> void:
 	abilities.clear()
+	for a in cls.abilities:  # class signature abilities (promoted classes)
+		if not abilities.has(a):
+			abilities.append(a)
 	if record != null:
 		for a in record.abilities():
 			if not abilities.has(a):
