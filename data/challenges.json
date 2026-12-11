@@ -1,5 +1,5 @@
 {
-	"_comment": "Challenges on the persistent world. requires = challenge ids that must be cleared first. enemy_level_bonus is added to every enemy's level.",
+	"_comment": "Challenges on the persistent world. requires = challenge ids that must be cleared first. enemy_level_bonus is added to every enemy's level. reward_gold is paid on the first clear; repeat clears pay repeat_reward_gold (default: a quarter of reward_gold). Where each challenge sits is set in world_map.json.",
 	"challenges": [
 		{
 			"id": "bandits",
@@ -46,6 +46,30 @@
 				"ford"
 			],
 			"description": "Take the keep. The Castellan will not leave his fort."
+		},
+		{
+			"id": "hideout",
+			"name": "Raid the Hideout",
+			"map": "narrow_pass",
+			"recommended_level": 3,
+			"enemy_level_bonus": 2,
+			"reward_gold": 450,
+			"requires": [
+				"bandits"
+			],
+			"description": "The surviving brigands dug in at a cliff hideout south of Millbrook. Optional."
+		},
+		{
+			"id": "greywood",
+			"name": "Greywood Ambush",
+			"map": "open_field",
+			"recommended_level": 4,
+			"enemy_level_bonus": 3,
+			"reward_gold": 550,
+			"requires": [
+				"hold_pass"
+			],
+			"description": "Deserters ambush travellers in the Greywood. Optional."
 		}
 	]
 }

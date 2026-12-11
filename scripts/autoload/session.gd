@@ -1,6 +1,6 @@
 extends Node
-## Autoload "Session": owns the current WorldState and moves between the world hub and
-## battles. Saves automatically after every challenge.
+## Autoload "Session": owns the current WorldState and moves between the world map and
+## battles. Saves automatically after every challenge, trip and purchase.
 
 const WORLD_SCENE := "res://scenes/world.tscn"
 const BATTLE_SCENE := "res://scenes/battle.tscn"
@@ -30,16 +30,49 @@ func new_game() -> void:
 	save()
 
 
-## Units that will deploy for a challenge: roster order, healthy units first.
+## The player slot this machine controls (always 0 offline).
+func slot() -> int:
+	return coop.local_slot
+
+
+## Units that will deploy for a challenge: the local party in its order, healthy units
+## first. Falls back to the whole roster if the party is empty.
 func deploy_list() -> Array[UnitRecord]:
+	var pool := world.party_members(slot())
+	if pool.is_empty():
+		pool = world.roster
 	var list: Array[UnitRecord] = []
-	for r in world.roster:
+	for r in pool:
 		if not r.injured:
 			list.append(r)
-	for r in world.roster:
+	for r in pool:
 		if r.injured:
 			list.append(r)
 	return list
+
+
+## Moves the local party to a world map node. Returns {"path": Array[String],
+## "messages": Array[String]}; the path is empty if the node can't be reached.
+func travel(node_id: String) -> Dictionary:
+	var route := WorldMap.path(world, world.party_node(slot()), node_id)
+	var msgs: Array[String] = []
+	if route.size() >= 2:
+		world.set_party_node(slot(), node_id)
+		for id in route:
+			msgs.append_array(WorldMap.arrive(world, id))
+		save()
+	return {"path": route, "messages": msgs}
+
+
+## Hires a unit at the town the local party stands in. Null if not possible.
+func recruit(class_id: String) -> UnitRecord:
+	var n := WorldMap.node(world.party_node(slot()))
+	if not n.has("recruit_cost"):
+		return null
+	var r := world.recruit(class_id, int(n.get("recruit_level", 1)), int(n["recruit_cost"]), slot())
+	if r != null:
+		save()
+	return r
 
 
 func start_challenge(challenge_id: String) -> void:
@@ -74,7 +107,8 @@ func finish_battle(result: Dictionary) -> void:
 	var cid := str(pending_battle.get("challenge_id", ""))
 	if cid != "" and not result.is_empty():
 		var ch := GameData.challenge(cid)
-		world.apply_battle_result(ch, result)
+		last_result["challenge_id"] = cid
+		last_result["gold"] = world.apply_battle_result(ch, result)
 		if not bool(GameData.rules.get("permadeath", false)):
 			for r in world.roster:
 				r.injured = false  # placeholder: everyone recovers between battles

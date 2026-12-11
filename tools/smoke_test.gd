@@ -1,7 +1,7 @@
 extends Node
 ## Headless smoke test. Run from the project folder:
 ##   godot --headless --path . res://tools/smoke_test.tscn
-## Plays every map AI-vs-AI, checks the hex math, skill trees and save/load round-trip.
+## Plays every map AI-vs-AI, checks the hex math, skill trees, save/load round-trip,\n## the world map rules and that the world screen builds.
 
 var failures := 0
 
@@ -12,6 +12,8 @@ func _ready() -> void:
 	for id in GameData.maps:
 		_play_map(id)
 	_test_progression()
+	_test_world_map()
+	await _test_world_scene()
 	print("SMOKE TEST %s (%d failure(s))" % ["PASSED" if failures == 0 else "FAILED", failures])
 	get_tree().quit(1 if failures > 0 else 0)
 
@@ -115,3 +117,83 @@ func _test_progression() -> void:
 	check(sb.units_of(0).size() == 6 and sb.units_of(0)[0].record != Session.world.roster[0], "challenge battle uses roster copies")
 	check(sb.units_of(1)[0].level == 2, "enemy_level_bonus applied")
 	Session.pending_battle = {}
+
+
+func _test_world_map() -> void:
+	var w := WorldState.new_game()
+	var start := WorldMap.start_node()
+	check(not WorldMap.node(start).is_empty(), "world map start node exists")
+	for id in WorldMap.node_ids():
+		var cid := WorldMap.challenge_id(id)
+		if WorldMap.node_type(id) == WorldMap.TYPE_BATTLE:
+			check(not GameData.challenge(cid).is_empty(), "world node %s has a challenge" % id)
+			var ch := GameData.challenge(cid)
+			check(GameData.maps.has(str(ch.get("map", ""))), "challenge %s map exists" % cid)
+	for ch in GameData.challenges:
+		check(WorldMap.node_for_challenge(str(ch["id"])) != "", "challenge %s is on the world map" % ch["id"])
+	check(w.party_node() == start and w.party_members().size() == mini(6, WorldMap.max_party()), "new game party at start")
+	# Fresh world: only the start area is reachable, the first battle blocks the road.
+	var reach := WorldMap.reachable(w)
+	check(reach.has("haven") and reach.has("training") and reach.has("bandits"), "start area reachable")
+	check(not reach.has("hold_pass") and not reach.has("millbrook"), "first battle blocks the road")
+	check(WorldMap.node_status(w, "hold_pass") == WorldMap.UNKNOWN, "beyond the battle is unexplored")
+	check(WorldMap.node_status(w, "gate") == WorldMap.HIDDEN, "far places hidden")
+	check(WorldMap.path(w, "haven", "hold_pass").is_empty(), "no path past an uncleared battle")
+	check(WorldMap.path(w, "training", "bandits") == (["training", "haven", "bandits"] as Array[String]), "path through town")
+	# Clearing the battle opens the roads beyond it.
+	w.challenge_progress["bandits"] = {"clears": 1, "best_turns": 5}
+	reach = WorldMap.reachable(w)
+	check(reach.has("hold_pass") and reach.has("millbrook") and reach.has("hideout"), "clearing opens roads")
+	check(not reach.has("cliffwatch") and not reach.has("old_shrine"), "next battles block again")
+	check(WorldMap.node_status(w, "bandits") == WorldMap.CLEARED, "cleared status")
+	# Travel, loot and save round trip.
+	w.challenge_progress["hideout"] = {"clears": 1, "best_turns": 5}
+	var gold := w.gold
+	var route := WorldMap.path(w, w.party_node(), "old_shrine")
+	check(route.size() == 5 and route[-1] == "old_shrine", "route to the shrine")
+	w.set_party_node(0, "old_shrine")
+	WorldMap.arrive(w, "old_shrine")
+	WorldMap.arrive(w, "old_shrine")
+	check(w.gold == gold + 300, "landmark loot paid once")
+	# A party can walk back out of a cleared area through battles it stands on.
+	check(WorldMap.path(w, "old_shrine", "training").size() == 6, "walk home")
+	# Party management and recruiting.
+	var extra := w.recruit("mage", 2, 400)
+	check(extra != null and extra.level == 2 and w.roster.size() == 7, "recruit")
+	check(not w.in_party(extra.uid) and not w.toggle_party_member(extra.uid), "full party refuses recruit")
+	check(w.toggle_party_member(w.roster[0].uid) and w.toggle_party_member(extra.uid), "swap party member")
+	check(w.party_members()[-1] == extra, "deploy order follows party order")
+	check(w.recruit("mage", 1, 1000000) == null, "recruit needs gold")
+	var w2 := WorldState.from_dict(JSON.parse_string(JSON.stringify(w.to_dict())))
+	check(w2.party_node() == "old_shrine" and w2.in_party(extra.uid) and not w2.in_party(w.roster[0].uid), "party save round trip")
+	check(w2.flags.get("looted_old_shrine", false) and w2.visited.has("old_shrine"), "map flags save round trip")
+	# Saves from before the world map get a party at the start node.
+	var old := w.to_dict()
+	old.erase("parties")
+	old.erase("visited")
+	old["version"] = 1
+	var w3 := WorldState.from_dict(SaveSystem._migrate(old))
+	check(w3.party_node() == start and w3.party_members().size() == 6, "v1 save migrates")
+	# Repeat clears pay less.
+	var ch := GameData.challenge("bandits")
+	var res := {"won": true, "turns": 3, "units": []}
+	var w4 := WorldState.new_game()
+	var first := w4.apply_battle_result(ch, res)
+	var again := w4.apply_battle_result(ch, res)
+	check(first == int(ch["reward_gold"]) and again < first, "repeat reward is smaller")
+
+
+func _test_world_scene() -> void:
+	var scene: Control = load("res://scenes/world.tscn").instantiate()
+	add_child(scene)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var view: WorldMapView = scene.map_view
+	check(view != null and view.status(WorldMap.start_node()) == WorldMap.PLACE, "world scene builds")
+	scene._on_node_selected("bandits")
+	check(scene.actions_box.get_child_count() > 0, "battle node shows actions")
+	scene._open_party()
+	await get_tree().process_frame
+	check(scene.party_screen.roster_box.get_child_count() == Session.world.roster.size(), "party screen lists roster")
+	scene.queue_free()
+	await get_tree().process_frame
