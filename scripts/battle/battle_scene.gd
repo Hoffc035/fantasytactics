@@ -7,7 +7,6 @@ extends Control
 
 enum Mode { IDLE, SELECTED, MENU, TARGETING, ABILITY, CANTO, BUSY, OVER }
 
-const STEP_TIME := 0.07   ## seconds per hex when a unit walks
 const AI_PAUSE := 0.35
 
 var state: BattleState
@@ -531,15 +530,12 @@ func _run_enemy_unit(u: BattleUnit) -> void:
 # --- Presentation ------------------------------------------------------------
 
 func _animate_path(u: BattleUnit, path: Array, _from: Vector2i) -> void:
-	for p in path:
-		board.anim_pos[u.id] = board.cell_center(p)
-		board.queue_redraw()
-		await get_tree().create_timer(STEP_TIME).timeout
-	board.anim_pos.erase(u.id)
+	await board.animate_path(u, path)
 	board.queue_redraw()
 
 
 func _show_combat(res: Dictionary) -> void:
+	board.hold_removals = true
 	for e in res.get("events", []):
 		if str(e.get("text", "")) in ["Guard!"]:
 			board.add_float(e["cell"], e["text"], Color(str(e.get("color", "#ffffff"))))
@@ -547,6 +543,7 @@ func _show_combat(res: Dictionary) -> void:
 			await get_tree().create_timer(0.4).timeout
 	for s in res.get("strikes", []):
 		var tgt := state.unit_by_id(int(s["target"]))
+		await board.play_strike(s)
 		if s["hit"]:
 			var txt: String = ("CRIT %d" if s["crit"] else "-%d") % s["dmg"]
 			if s.get("lethal", false):
@@ -555,7 +552,7 @@ func _show_combat(res: Dictionary) -> void:
 		else:
 			board.add_float(tgt.pos, "Miss", Color(0.7, 0.85, 1.0))
 		_refresh()
-		await get_tree().create_timer(0.3 if s.get("splash", false) else 0.45).timeout
+		await get_tree().create_timer(0.25 if s.get("splash", false) else 0.35).timeout
 		if s.get("saved", false):
 			board.add_float(tgt.pos, "LAST STAND", Color(1, 0.85, 0.3))
 			await get_tree().create_timer(0.45).timeout
@@ -570,6 +567,7 @@ func _show_combat(res: Dictionary) -> void:
 		var u := state.unit_by_id(int(lu["unit"]))
 		board.add_float(u.pos, "LEVEL UP!", Color(1, 0.85, 0.3))
 		await get_tree().create_timer(0.6).timeout
+	board.hold_removals = false
 	_refresh()
 
 
