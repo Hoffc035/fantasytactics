@@ -13,6 +13,8 @@
 		{"id": "village",  "name": "Village",  "symbol": "V", "color": "#b9b07a", "defense": 0, "avoid": 10, "heal": 10, "glyph": "house",  "cost": {"foot": 1, "mounted": 1}},
 		{"id": "wall",     "name": "Wall",     "symbol": "W", "color": "#5d5a57", "defense": 0, "avoid": 0,  "heal": 0,  "glyph": "bricks", "cost": {}},
 		{"id": "gate",     "name": "Gate",     "symbol": "g", "color": "#7a6a55", "defense": 3, "avoid": 20, "heal": 10, "glyph": "gate",   "cost": {"foot": 1, "mounted": 1}},
-		{"id": "floor",    "name": "Castle floor","symbol": "_","color": "#a9a59a","defense": 0, "avoid": 0,  "heal": 0,  "glyph": "none",   "cost": {"foot": 1, "mounted": 1}}
+		{"id": "floor",    "name": "Castle floor","symbol": "_","color": "#a9a59a","defense": 0, "avoid": 0,  "heal": 0,  "glyph": "none",   "cost": {"foot": 1, "mounted": 1}},
+		{"id": "door",     "name": "Locked door","symbol": "D","color": "#6b4a2e", "defense": 0, "avoid": 0,  "heal": 0,  "glyph": "door",   "cost": {}},
+		{"id": "chest",    "name": "Chest",    "symbol": "C", "color": "#a9a59a", "defense": 0, "avoid": 0,  "heal": 0,  "glyph": "chest",  "cost": {"foot": 1, "mounted": 1}}
 	]
 }

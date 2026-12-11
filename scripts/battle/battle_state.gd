@@ -22,6 +22,7 @@ var rng := RandomNumberGenerator.new()
 var team_count: int = 2
 var _next_id: int = 1
 var _xp_log: Dictionary = {}  ## unit id -> XP gained this battle
+var loot_gold: int = 0        ## gold picked up in battle (Steal, chests); added to the world
 
 
 ## Build a battle from a map Dictionary (data/maps/*.json).
@@ -50,7 +51,8 @@ static func from_map(map: Dictionary, roster: Array = [], enemy_level_bonus: int
 			var rec := UnitRecord.create(StringName(u["class"]), str(u.get("name", "")), int(u.get("level", 1)), s.rng)
 			if rec.display_name == "":
 				rec.display_name = rec.cls().display_name
-			s.add_unit_from_record(rec, PLAYER_TEAM, _vec(u["pos"]))
+			var pu := s.add_unit_from_record(rec, PLAYER_TEAM, _vec(u["pos"]))
+			_grant_map_abilities(pu, u)
 	else:
 		var spawns: Array = map.get("player_spawns", [])
 		for i in range(mini(roster.size(), spawns.size())):
@@ -61,8 +63,19 @@ static func from_map(map: Dictionary, roster: Array = [], enemy_level_bonus: int
 		e.ai_mode = str(u.get("ai", "aggressive"))
 		if u.has("name"):
 			e.display_name = str(u["name"])
+		_grant_map_abilities(e, u)
 	s.start_phase(PLAYER_TEAM)
 	return s
+
+
+## Map unit entries may list abilities directly: "abilities": ["canto", "heal"].
+static func _grant_map_abilities(unit: BattleUnit, entry: Dictionary) -> void:
+	for a in entry.get("abilities", []):
+		if not GameData.abilities.has(str(a)):
+			push_warning("Unknown ability '%s' in map unit" % a)
+			continue
+		unit.extra_abilities.append(StringName(a))
+	unit.refresh_abilities()
 
 
 static func _vec(a: Variant) -> Vector2i:
@@ -81,7 +94,7 @@ func terrain_at(p: Vector2i) -> TerrainDef:
 
 func unit_at(p: Vector2i) -> BattleUnit:
 	for u in units:
-		if u.pos == p and u.is_alive():
+		if u.pos == p and u.is_on_map():
 			return u
 	return null
 
@@ -96,6 +109,15 @@ func unit_by_id(id: int) -> BattleUnit:
 func units_of(team: int) -> Array[BattleUnit]:
 	var res: Array[BattleUnit] = []
 	for u in units:
+		if u.team == team and u.is_on_map():
+			res.append(u)
+	return res
+
+
+## Living units of `team`, including carried ones.
+func living_of(team: int) -> Array[BattleUnit]:
+	var res: Array[BattleUnit] = []
+	for u in units:
 		if u.team == team and u.is_alive():
 			res.append(u)
 	return res
@@ -106,7 +128,27 @@ func is_enemy(a: BattleUnit, b: BattleUnit) -> bool:
 
 
 func move_cost(unit: BattleUnit, p: Vector2i) -> int:
-	return terrain_at(p).cost_for(unit.move_type())
+	var t := terrain_at(p)
+	for d in unit.defs_with_effect("terrain_cost"):  # Forester
+		var costs: Dictionary = d.get("costs", {})
+		if costs.has(String(t.id)):
+			return int(costs[String(t.id)])
+	return t.cost_for(unit.move_type())
+
+
+## Camouflage: `u` can't be targeted from `from` (too far while it hides in cover).
+func is_hidden_from(u: BattleUnit, from: Vector2i) -> bool:
+	for d in u.defs_with_effect("hidden_on"):
+		if (d.get("terrain", []) as Array).has(String(terrain_at(u.pos).id)) \
+				and HexGrid.distance(from, u.pos) > int(d.get("reveal_range", 1)):
+			return true
+	return false
+
+
+func set_terrain(p: Vector2i, terrain_id: StringName) -> void:
+	var t: TerrainDef = GameData.terrain.get(terrain_id)
+	if t != null:
+		terrain[p.y * width + p.x] = t
 
 
 func reachable(unit: BattleUnit) -> Dictionary:
@@ -116,8 +158,10 @@ func reachable(unit: BattleUnit) -> Dictionary:
 ## Enemies `unit` could attack if it stood at `pos`.
 func targets_from(unit: BattleUnit, pos: Vector2i) -> Array[BattleUnit]:
 	var res: Array[BattleUnit] = []
+	if unit.has_status("disarmed"):
+		return res
 	for o in units:
-		if not o.is_alive() or not is_enemy(o, unit):
+		if not o.is_on_map() or not is_enemy(o, unit) or is_hidden_from(o, pos):
 			continue
 		var d := HexGrid.distance(pos, o.pos)
 		if d >= unit.range_min() and d <= unit.range_max():
@@ -173,11 +217,14 @@ func add_enemy(class_id: StringName, pos: Vector2i, level: int) -> BattleUnit:
 # --- Actions -----------------------------------------------------------------
 
 ## Apply one action and return a result Dictionary. Actions:
-##   {"type": "move",   "unit": id, "to": Vector2i}
+##   {"type": "move",   "unit": id, "to": Vector2i}   (also the Canto move after acting)
 ##   {"type": "undo_move", "unit": id}
 ##   {"type": "attack", "unit": id, "target": id}
+##   {"type": "ability", "unit": id, "ability": StringName, "targets": [id, ...], "cell": Vector2i}
 ##   {"type": "wait",   "unit": id}
 ##   {"type": "end_phase"}
+## Results may carry "refresh" (Rampage: the unit can act again) or "canto" (the unit
+## may still move; send a "move" or "wait").
 func apply_action(a: Dictionary) -> Dictionary:
 	if winner >= 0:
 		return {"ok": false, "error": "battle over"}
@@ -186,49 +233,226 @@ func apply_action(a: Dictionary) -> Dictionary:
 		end_phase()
 		return {"ok": true}
 	var u := unit_by_id(int(a.get("unit", -1)))
-	if u == null or not u.is_alive() or u.done or u.team != phase_team:
+	if u == null or not u.is_on_map() or u.done or u.team != phase_team:
 		return {"ok": false, "error": "unit can't act"}
 	match kind:
 		"move":
-			if u.moved:
+			if u.moved and u.canto_move < 0:
 				return {"ok": false, "error": "already moved"}
 			var r := reachable(u)
 			var to: Vector2i = a["to"]
 			if not r["dest"].has(to):
 				return {"ok": false, "error": "out of reach"}
 			var path := Pathfinder.path_to(r["prev"], u.pos, to)
+			var spent := int(r["dest"][to])
 			u.pos = to
-			u.moved = true
+			if u.carrying >= 0:
+				unit_by_id(u.carrying).pos = to
+			if u.canto_move >= 0:
+				_finish(u)
+			else:
+				u.moved = true
+				u.move_spent = spent
 			return {"ok": true, "path": path}
 		"undo_move":
+			if u.canto_move >= 0:
+				return {"ok": false, "error": "can't undo after acting"}
 			u.pos = u.turn_start_pos
+			if u.carrying >= 0:
+				unit_by_id(u.carrying).pos = u.pos
 			u.moved = false
+			u.move_spent = 0
+			# Undoing a Blink gives the use back.
+			for ab in u.abilities:
+				if Abilities.effect(ab) == "teleport" and int(u.turn_uses.get(String(ab), 0)) > 0:
+					u.turn_uses[String(ab)] = int(u.turn_uses[String(ab)]) - 1
+					u.uses[String(ab)] = maxi(0, int(u.uses.get(String(ab), 0)) - 1)
 			return {"ok": true}
 		"wait":
 			_finish(u)
 			return {"ok": true}
 		"attack":
+			if u.canto_move >= 0:
+				return {"ok": false, "error": "only movement left"}
 			var t := unit_by_id(int(a.get("target", -1)))
 			if t == null or not targets_from(u, u.pos).has(t):
 				return {"ok": false, "error": "invalid target"}
-			var res := _do_attack(u, t)
-			_finish(u)
+			var res := _do_attack(u, t, {})
 			res["ok"] = true
+			_after_offense(u, bool(res.get("killed", false)), res)
 			return res
+		"ability":
+			return _use_ability(u, a)
 	return {"ok": false, "error": "unknown action %s" % kind}
+
+
+func _use_ability(u: BattleUnit, a: Dictionary) -> Dictionary:
+	var ab := StringName(a.get("ability", ""))
+	var why := Abilities.block_reason(self, u, ab)
+	if why != "":
+		return {"ok": false, "error": "%s: %s" % [ab, why]}
+	var valid := Abilities.targets(self, u, ab, u.pos)
+	var chosen: Array = []
+	var cell := Vector2i(-1, -1)
+	if Abilities.targets_cells(ab):
+		cell = a.get("cell", Vector2i(-1, -1))
+		if not valid["cells"].has(cell):
+			return {"ok": false, "error": "invalid cell"}
+	else:
+		for tid in a.get("targets", [a.get("target", -1)]):
+			var t := unit_by_id(int(tid))
+			if t == null or not valid["units"].has(t) or chosen.has(t):
+				return {"ok": false, "error": "invalid target"}
+			chosen.append(t)
+		if chosen.is_empty() or chosen.size() > Abilities.target_count(ab):
+			return {"ok": false, "error": "wrong number of targets"}
+	return Abilities.execute(self, u, ab, chosen, cell)
 
 
 func _finish(u: BattleUnit) -> void:
 	u.moved = true
 	u.done = true
+	u.canto_move = -1
 
 
-func _do_attack(att: BattleUnit, tgt: BattleUnit) -> Dictionary:
-	var res := Combat.resolve(self, att, tgt)
+## After an attack or ability: Rampage refreshes the unit after a kill, Canto lets it
+## move again with leftover movement, otherwise its turn is over.
+func _after_offense(u: BattleUnit, killed: bool, res: Dictionary) -> void:
+	if not u.is_alive() or winner >= 0:
+		_finish(u)
+		return
+	var rampage := u.ability_with_effect("refresh_on_kill")
+	if killed and rampage != &"" and int(u.turn_uses.get(String(rampage), 0)) == 0 and u.team == phase_team:
+		u.turn_uses[String(rampage)] = 1
+		u.done = false
+		u.moved = false
+		u.move_spent = 0
+		u.canto_move = -1
+		u.turn_start_pos = u.pos
+		res["refresh"] = true
+		res.get("events", []).append({"cell": u.pos, "text": "Rampage!", "color": "#ff9a4a"})
+		add_log("%s goes on a rampage and can act again" % u.display_name)
+		return
+	if u.ability_with_effect("canto") != &"":
+		var left := u.cls.move + u.move_bonus - u.move_spent
+		if left > 0:
+			u.moved = true
+			u.done = false
+			u.canto_move = left
+			res["canto"] = true
+			return
+	_finish(u)
+
+
+## Guardian: an ally next to `tgt` that will swap in and take the attack, or null.
+func guard_redirect(att: BattleUnit, tgt: BattleUnit) -> BattleUnit:
+	if not tgt.defs_with_effect("stat_if_unmoved").is_empty():
+		return null  # Stand Firm units hold their ground
+	for g in units:
+		if g == tgt or not g.is_on_map() or g.team != tgt.team or HexGrid.distance(g.pos, tgt.pos) != 1:
+			continue
+		var ab := g.ability_with_effect("intercept")
+		if ab == &"" or int(g.turn_uses.get(String(ab), 0)) > 0:
+			continue
+		if g.hp * 100 < g.max_hp() * int(Abilities.def(ab).get("min_hp_pct", 50)):
+			continue
+		return g
+	return null
+
+
+## Deal damage to `u`, honouring Last Stand. Returns {"dmg": actually dealt, "saved": bool}.
+func damage_unit(u: BattleUnit, dmg: int) -> Dictionary:
+	dmg = mini(dmg, u.hp)
+	var saved := false
+	if dmg >= u.hp and dmg > 0:
+		var ls := u.ability_with_effect("survive_lethal")
+		if ls != &"" and u.uses_left(ls) != 0:
+			u.spend_use(ls)
+			dmg = u.hp - 1
+			saved = true
+			add_log("%s refuses to fall! (Last Stand)" % u.display_name)
+	u.hp -= dmg
+	if not u.is_alive():
+		_on_death(u)
+	return {"dmg": dmg, "saved": saved}
+
+
+func _on_death(u: BattleUnit) -> void:
+	if u.carrying >= 0:
+		var c := unit_by_id(u.carrying)
+		u.carrying = -1
+		if c != null:
+			c.carried_by = -1
+			c.pos = u.pos
+			add_log("%s is dropped" % c.display_name)
+	u.statuses.clear()
+
+
+func add_status(u: BattleUnit, status: String, turns: int, extra: Dictionary = {}) -> void:
+	var s := extra.duplicate()
+	s["turns"] = maxi(turns, int(u.statuses.get(status, {}).get("turns", 0)))
+	u.statuses[status] = s
+
+
+func _grant_xp(u: BattleUnit, xp: int, res: Dictionary) -> void:
+	if u.record == null or xp <= 0 or not u.is_alive():
+		return
+	_xp_log[u.id] = int(_xp_log.get(u.id, 0)) + xp
+	var gains := u.record.add_xp(xp, rng)
+	for g in gains:
+		res["level_ups"].append({"unit": u.id, "level": u.record.level, "gains": g})
+		add_log("%s reached level %d %s" % [u.display_name, u.record.level, _gains_text(g)])
+	if not gains.is_empty():
+		u.sync_from_record()
+
+
+## A full fight (attack + counters) plus ability side effects. `opts` comes from
+## Abilities.attack_opts() for attack abilities, or {} for a plain attack.
+func _do_attack(att: BattleUnit, tgt: BattleUnit, opts: Dictionary) -> Dictionary:
+	var events: Array = []
+	var guard := guard_redirect(att, tgt)
+	if guard != null:
+		var ab := guard.ability_with_effect("intercept")
+		guard.turn_uses[String(ab)] = 1
+		var gp := guard.pos
+		guard.pos = tgt.pos
+		tgt.pos = gp
+		add_log("%s steps in to guard %s" % [guard.display_name, tgt.display_name])
+		events.append({"cell": guard.pos, "text": "Guard!", "color": "#9fd0ff"})
+		tgt = guard
+	var target_cell := tgt.pos
+	var res := Combat.resolve(self, att, tgt, opts)
+	res["events"] = events
+	res["guarded_by"] = guard.id if guard != null else -1
 	var dealt := {att.id: false, tgt.id: false}
+	var hit_target := false
 	for s in res["strikes"]:
 		if int(s["dmg"]) > 0:
 			dealt[int(s["by"])] = true
+		if int(s["by"]) == att.id and s["hit"]:
+			hit_target = true
+
+	# Splash: Cleave (passive on any attack) or Fireball (ability opts).
+	var splash_pct := int(opts.get("splash_pct", 0))
+	var radius := int(opts.get("radius", 1))
+	if splash_pct == 0:
+		for d in att.defs_with_effect("splash_on_attack"):
+			splash_pct = maxi(splash_pct, int(d.get("splash_pct", 50)))
+			radius = int(d.get("radius", 1))
+	var splash_kills: Array[BattleUnit] = []
+	if splash_pct > 0 and hit_target and att.is_alive():
+		for o in units.duplicate():
+			if o == tgt or not o.is_on_map() or not is_enemy(o, att) or HexGrid.distance(o.pos, target_cell) > radius:
+				continue
+			var st := Combat.strike(self, att, o, o.pos, opts)
+			var dmg := maxi(1, int(st["dmg"]) * splash_pct / 100) if int(st["dmg"]) > 0 else 0
+			var dr := damage_unit(o, dmg)
+			res["strikes"].append({"by": att.id, "target": o.id, "hit": true, "crit": false, "dmg": dr["dmg"],
+				"lethal": false, "saved": dr["saved"], "poisoned": false, "splash": true})
+			add_log("%s is caught in the blast for %d" % [o.display_name, dr["dmg"]])
+			if not o.is_alive():
+				splash_kills.append(o)
+
 	res["level_ups"] = []
 	for pair in [[att, tgt], [tgt, att]]:
 		var u: BattleUnit = pair[0]
@@ -236,28 +460,47 @@ func _do_attack(att: BattleUnit, tgt: BattleUnit) -> Dictionary:
 		if u.record == null or not u.is_alive():
 			continue
 		var xp := Combat.xp_for(u, foe, dealt[u.id], not foe.is_alive())
-		_xp_log[u.id] = int(_xp_log.get(u.id, 0)) + xp
-		var gains := u.record.add_xp(xp, rng)
+		for k in splash_kills:
+			if u == att:
+				xp += Combat.xp_for(u, k, true, true)
 		if not foe.is_alive():
 			u.record.kills += 1
+		if u == att:
+			u.record.kills += splash_kills.size()
+		res["xp_%d" % u.id] = xp
+		_xp_log[u.id] = int(_xp_log.get(u.id, 0)) + xp
+		var gains := u.record.add_xp(xp, rng)
 		for g in gains:
 			res["level_ups"].append({"unit": u.id, "level": u.record.level, "gains": g})
 		if not gains.is_empty():
 			u.sync_from_record()
-		res["xp_%d" % u.id] = xp
 	for s in res["strikes"]:
+		if s.get("splash", false):
+			continue
 		var by := unit_by_id(int(s["by"]))
 		var to := unit_by_id(int(s["target"]))
 		if s["hit"]:
-			add_log("%s hits %s for %d%s" % [by.display_name, to.display_name, s["dmg"], " (critical!)" if s["crit"] else ""])
+			var extra := ""
+			if s["crit"]:
+				extra += " (critical!)"
+			if s["lethal"]:
+				extra += " (assassinate!)"
+			if s["poisoned"]:
+				extra += " (poisoned)"
+			if s["saved"]:
+				extra += " (holds on with Last Stand)"
+			add_log("%s hits %s for %d%s" % [by.display_name, to.display_name, s["dmg"], extra])
 		else:
 			add_log("%s misses %s" % [by.display_name, to.display_name])
-	for u in [att, tgt]:
+	var dead: Array = [att, tgt]
+	dead.append_array(splash_kills)
+	for u in dead:
 		if not u.is_alive():
 			add_log("%s is defeated" % u.display_name)
 	for lu in res["level_ups"]:
 		var u := unit_by_id(int(lu["unit"]))
 		add_log("%s reached level %d %s" % [u.display_name, lu["level"], _gains_text(lu["gains"])])
+	res["killed"] = att.is_alive() and (not tgt.is_alive() or not splash_kills.is_empty())
 	check_winner()
 	return res
 
@@ -273,21 +516,37 @@ static func _gains_text(g: Dictionary) -> String:
 
 func start_phase(team: int) -> void:
 	phase_team = team
-	for u in units_of(team):
+	for u in units:
+		u.turn_uses.clear()
+	for u in living_of(team):
 		u.done = false
 		u.moved = false
+		u.move_spent = 0
+		u.canto_move = -1
 		u.turn_start_pos = u.pos
+		if u.has_status("poison") and u.is_on_map():
+			var dmg := mini(int(u.statuses["poison"].get("damage", 3)), u.hp - 1)
+			if dmg > 0:
+				u.hp -= dmg
+				add_log("%s takes %d poison damage" % [u.display_name, dmg])
 		var heal := terrain_at(u.pos).heal_pct
-		if heal > 0 and u.hp < u.max_hp():
+		if heal > 0 and u.hp < u.max_hp() and u.is_on_map():
 			var amount := mini(u.max_hp() - u.hp, maxi(1, u.max_hp() * heal / 100))
 			u.hp += amount
 			add_log("%s recovers %d HP" % [u.display_name, amount])
 
 
 func end_phase() -> void:
-	for u in units_of(phase_team):
+	for u in living_of(phase_team):
 		u.done = false
 		u.moved = false
+		u.canto_move = -1
+		# Statuses last a number of their owner's turns.
+		for st in u.statuses.keys():
+			u.statuses[st]["turns"] = int(u.statuses[st]["turns"]) - 1
+			if int(u.statuses[st]["turns"]) <= 0:
+				u.statuses.erase(st)
+				add_log("%s is no longer %s" % [u.display_name, str(GameData.statuses.get(st, {}).get("name", st)).to_lower()])
 	var next := phase_team + 1
 	if next >= team_count:
 		next = 0
@@ -311,7 +570,7 @@ func check_winner() -> void:
 
 ## Summary handed to the persistent world when the battle ends.
 func result() -> Dictionary:
-	var out := {"won": winner == PLAYER_TEAM, "turns": turn, "map": map_id, "units": []}
+	var out := {"won": winner == PLAYER_TEAM, "turns": turn, "map": map_id, "units": [], "loot_gold": loot_gold}
 	for u in units:
 		if u.record != null:
 			out["units"].append({"uid": u.record.uid, "survived": u.is_alive(), "xp": int(_xp_log.get(u.id, 0)),

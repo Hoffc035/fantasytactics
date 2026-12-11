@@ -126,7 +126,7 @@ func _draw() -> void:
 		hp.append(hp[0])
 		draw_polyline(hp, Color(1, 1, 0.6, 0.9), 2.0)
 	for u in state.units:
-		if u.is_alive():
+		if u.is_on_map():
 			_draw_unit(u)
 	for f in _floats:
 		var a := 1.0 - float(f["t"]) / 1.2
@@ -168,6 +168,13 @@ func _draw_glyph(glyph: StringName, c: Vector2, r: float) -> void:
 			draw_line(c + Vector2(0, -0.45) * r, c + Vector2(0, 0.45) * r, INK, 1.5)
 		&"road":
 			draw_circle(c, 0.12 * r, Color(0.7, 0.62, 0.45))
+		&"door":
+			draw_rect(Rect2(c - Vector2(0.32, 0.5) * r, Vector2(0.64, 1.0) * r), Color(0.42, 0.27, 0.14))
+			draw_circle(c + Vector2(0.16, 0.05) * r, 0.07 * r, Color(0.95, 0.8, 0.3))
+		&"chest":
+			draw_rect(Rect2(c - Vector2(0.4, 0.22) * r, Vector2(0.8, 0.5) * r), Color(0.55, 0.33, 0.14))
+			draw_rect(Rect2(c - Vector2(0.4, 0.22) * r, Vector2(0.8, 0.5) * r), INK, false, 1.5)
+			draw_rect(Rect2(c - Vector2(0.07, 0.05) * r, Vector2(0.14, 0.16) * r), Color(0.95, 0.8, 0.3))
 
 
 func _draw_unit(u: BattleUnit) -> void:
@@ -197,6 +204,16 @@ func _draw_unit(u: BattleUnit) -> void:
 	var frac := clampf(float(u.hp) / float(maxi(1, u.max_hp())), 0.0, 1.0)
 	var hp_col := Color(0.3, 0.9, 0.35) if frac > 0.5 else (Color(0.95, 0.8, 0.2) if frac > 0.25 else Color(0.95, 0.3, 0.2))
 	draw_rect(Rect2(bar.position, Vector2(bar.size.x * frac, bar.size.y)), hp_col)
+	# Status dots (poison, disarmed) above the unit, and a badge when carrying an ally.
+	var k := 0
+	for st in u.statuses:
+		var sc := Color(str(GameData.statuses.get(st, {}).get("color", "#ffffff")))
+		draw_circle(c + Vector2(-s + k * hex_w * 0.14, -s - 3.0), maxf(2.5, hex_w * 0.06), sc)
+		k += 1
+	if u.carrying >= 0:
+		var bc := c + Vector2(s * 0.95, -s * 0.95)
+		draw_circle(bc, maxf(4.0, hex_w * 0.12), TEAM_COLORS[u.team % TEAM_COLORS.size()].lightened(0.4))
+		draw_arc(bc, maxf(4.0, hex_w * 0.12), 0, TAU, 16, INK, 1.5)
 
 
 func _shape_points(shape: StringName, c: Vector2, s: float) -> PackedVector2Array:

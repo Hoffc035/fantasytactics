@@ -67,6 +67,7 @@ func apply_battle_result(challenge: Dictionary, result: Dictionary) -> void:
 			prog["best_turns"] = turns
 		challenge_progress[cid] = prog
 		gold += int(challenge.get("reward_gold", 0))
+	gold += int(result.get("loot_gold", 0))  # Steal, chests
 	world_day += 1
 
 

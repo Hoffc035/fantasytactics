@@ -1,8 +1,8 @@
 class_name SkillTree
 extends Resource
-## Per-class skill tree (STUB). Units spend skill points earned on level-up to unlock
-## nodes. Stat bonuses are applied by UnitRecord.effective_stats(); abilities are only
-## recorded for now - the battle code does not read them yet.
+## Per-class skill tree. Units spend skill points earned on level-up to unlock nodes.
+## Stat bonuses are applied by UnitRecord.effective_stats(); abilities are handed to the
+## BattleUnit (see BattleUnit.refresh_abilities and scripts/battle/abilities.gd).
 
 @export var id: StringName
 @export var display_name: String = ""

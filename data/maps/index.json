@@ -5,13 +5,15 @@
 		"narrow_pass",
 		"river_crossing",
 		"castle_gate",
-		"class_sandbox"
+		"class_sandbox",
+		"ability_sandbox"
 	],
 	"test_maps": [
 		"open_field",
 		"narrow_pass",
 		"river_crossing",
 		"castle_gate",
-		"class_sandbox"
+		"class_sandbox",
+		"ability_sandbox"
 	]
 }
