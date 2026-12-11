@@ -25,6 +25,12 @@ From the hub you can:
 `godot --headless --path . res://tools/smoke_test.tscn` plays every map AI-vs-AI and checks hex math,
 skill trees, XP and save/load. It prints `SMOKE TEST PASSED`.
 
+### Balance simulator
+`godot --headless --path . res://tools/balance_sim.tscn` (add `-- quick` for a faster, noisier run) prints
+class stat curves, duel and 3v3 squad win-rate matrices and level-gap checks. Re-run it after changing
+`data/classes.json`, `data/weapons.json` or `data/rules.json`. The reasoning behind the current numbers is in
+[docs/balance.md](docs/balance.md).
+
 ## Layout
 
 ```
@@ -32,7 +38,7 @@ data/                      All tuning lives here (JSON + .tres), no code changes
   rules.json               weapon triangle, doubling, crits, XP curve, permadeath flag
   weapons.json             might / hit / crit / physical-or-magic per weapon
   terrain.json             terrain types, map symbols, defense / avoid / heal, move costs
-  classes.json             the six classes: stats, growths, move, range, traits
+  classes.json             the six classes: stats, growths, caps, move, range, traits
   skill_trees/<class>.tres per-class skill tree resources (edit in the Inspector)
   maps/*.json + index.json map rows (one character per hex), spawns, enemy units and AI modes
   challenges.json          world challenges, unlock chain, enemy level bonus, rewards
