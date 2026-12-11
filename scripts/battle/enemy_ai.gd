@@ -116,8 +116,15 @@ static func _options_from(state: BattleState, u: BattleUnit, p: Vector2i) -> Arr
 					for e in state.units:
 						if e.is_on_map() and state.is_enemy(e, u) and HexGrid.distance(e.pos, p) <= int(d.get("radius", 2)):
 							n += 1
-					if n >= 2 and u.hp * 100 >= u.max_hp() * 50:
-						out.append({"score": 5.0 * n, "action": {"type": "ability", "unit": u.id, "ability": ab, "cell": p}})
+					# Worth it only when it shields a softer ally nearby.
+					var shields := false
+					for a in state.units:
+						if a != u and a.is_on_map() and a.team == u.team and HexGrid.distance(a.pos, p) <= 3 \
+								and a.stat("def") + a.stat("res") < u.stat("def") + u.stat("res") - 4:
+							shields = true
+							break
+					if n >= 2 and shields and u.hp * 100 >= u.max_hp() * 50:
+						out.append({"score": 4.0 * n, "action": {"type": "ability", "unit": u.id, "ability": ab, "cell": p}})
 			"heal":
 				for t in tg["units"]:
 					var missing: int = t.max_hp() - t.hp

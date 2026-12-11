@@ -9,5 +9,5 @@
 	"short_bow": {"name": "Short Bow", "type": "bow",    "damage": "physical", "might": 6, "hit": 90, "crit": 5},
 	"light":  {"name": "Light Tome",   "type": "tome",   "damage": "magic",    "might": 3, "hit": 85, "crit": 0},
 	"dark":   {"name": "Dark Tome",    "type": "tome",   "damage": "magic",    "might": 5, "hit": 75, "crit": 0},
-	"katana": {"name": "Katana",       "type": "sword",  "damage": "physical", "might": 5, "hit": 90, "crit": 10}
+	"katana": {"name": "Katana",       "type": "sword",  "damage": "physical", "might": 5, "hit": 90, "crit": 5}
 }

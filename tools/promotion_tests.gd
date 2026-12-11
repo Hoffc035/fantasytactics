@@ -313,7 +313,7 @@ func _test_assassin_and_samurai() -> void:
 	var f := Combat.forecast(s, w, sam, w.pos)
 	ok(f["vantage"], "Counter Stance strikes first")
 	var plain := Combat.strike(s, sam, w, w.pos, {"initiator": true})
-	ok(int((f["def"] as Dictionary).get("crit", 0)) >= mini(100, int(plain["crit"]) + 15) or int(plain["crit"]) + 15 <= 0, "Counter Stance +15 crit on counters")
+	ok(int((f["def"] as Dictionary).get("crit", 0)) >= mini(100, int(plain["crit"]) + 10) or int(plain["crit"]) + 10 <= 0, "Counter Stance +10 crit on counters")
 	ok(Combat.triangle(sam.weapon(), w.weapon()) == 1, "katana beats axes")
 
 

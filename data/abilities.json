@@ -166,8 +166,8 @@
 			"description": "After defeating an enemy, it can't be targeted until its next turn."
 		},
 		"counter_stance": {
-			"name": "Counter Stance", "kind": "passive", "effect": "vantage_vs", "move_type": "any", "crit_bonus": 15,
-			"description": "Strikes first whenever it is attacked, with +15 crit on counters."
+			"name": "Counter Stance", "kind": "passive", "effect": "vantage_vs", "move_type": "any", "crit_bonus": 10,
+			"description": "Strikes first whenever it is attacked, with +10 crit on counters."
 		},
 		"savage_cleave": {
 			"name": "Savage Cleave", "kind": "passive", "effect": "splash_on_attack", "splash_pct": 75, "radius": 1,

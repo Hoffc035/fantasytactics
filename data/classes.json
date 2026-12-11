@@ -109,8 +109,8 @@
 			"move": 5,
 			"move_type": "foot",
 			"range": [1, 1],
-			"promotion_bonus": {"hp": 5, "str": 3, "skl": 1, "spd": 2},
-			"growth":   {"hp":  90, "str":  70, "mag":   0, "skl":  40, "spd":  45, "lck":  15, "def":  25, "res":  10},
+			"promotion_bonus": {"hp": 5, "str": 4, "skl": 1, "spd": 2, "def": 1},
+			"growth":   {"hp":  95, "str":  70, "mag":   0, "skl":  45, "spd":  45, "lck":  15, "def":  30, "res":  10},
 			"caps":     {"hp":  75, "str":  40, "mag":   5, "skl":  30, "spd":  28, "lck":  22, "def":  26, "res":  20},
 			"traits": [],
 			"abilities": ["blood_rage"]
@@ -127,8 +127,8 @@
 			"move": 4,
 			"move_type": "foot",
 			"range": [1, 1],
-			"promotion_bonus": {"hp": 5, "def": 5, "res": 4, "spd": -1},
-			"growth":   {"hp":  95, "str":  55, "mag":   0, "skl":  35, "spd":  25, "lck":  10, "def":  55, "res":  35},
+			"promotion_bonus": {"hp": 7, "str": 2, "def": 6, "res": 4, "spd": -1},
+			"growth":   {"hp":  95, "str":  60, "mag":   0, "skl":  40, "spd":  30, "lck":  10, "def":  60, "res":  35},
 			"caps":     {"hp":  80, "str":  36, "mag":   5, "skl":  28, "spd":  22, "lck":  22, "def":  40, "res":  26},
 			"traits": [],
 			"abilities": ["taunt"]
@@ -199,8 +199,8 @@
 			"move": 7,
 			"move_type": "foot",
 			"range": [1, 2],
-			"promotion_bonus": {"str": -1, "skl": 1, "spd": 3, "lck": 2},
-			"growth":   {"hp":  60, "str":  40, "mag":   0, "skl":  50, "spd":  60, "lck":  45, "def":  15, "res":  25},
+			"promotion_bonus": {"str": -1, "skl": 1, "spd": 2, "lck": 2},
+			"growth":   {"hp":  55, "str":  35, "mag":   0, "skl":  45, "spd":  50, "lck":  30, "def":  15, "res":  25},
 			"caps":     {"hp":  55, "str":  28, "mag":   5, "skl":  34, "spd":  36, "lck":  34, "def":  22, "res":  24},
 			"traits": ["pass", "effective_vs_flying"],
 			"abilities": ["hide"]
@@ -253,8 +253,8 @@
 			"move": 7,
 			"move_type": "flying",
 			"range": [1, 1],
-			"promotion_bonus": {"hp": 4, "str": 3, "def": 2, "res": -1},
-			"growth":   {"hp":  85, "str":  55, "mag":   0, "skl":  35, "spd":  40, "lck":  25, "def":  40, "res":  15},
+			"promotion_bonus": {"hp": 5, "str": 3, "def": 3, "res": -1},
+			"growth":   {"hp":  90, "str":  60, "mag":   0, "skl":  35, "spd":  45, "lck":  25, "def":  45, "res":  15},
 			"caps":     {"hp":  75, "str":  38, "mag":   5, "skl":  28, "spd":  30, "lck":  28, "def":  34, "res":  18},
 			"traits": [],
 			"abilities": ["dragon_breath"]
@@ -272,7 +272,7 @@
 			"move_type": "mounted",
 			"range": [2, 2],
 			"promotion_bonus": {"skl": 2, "spd": 2, "lck": 1},
-			"growth":   {"hp":  70, "str":  40, "mag":   0, "skl":  50, "spd":  45, "lck":  35, "def":  30, "res":  20},
+			"growth":   {"hp":  60, "str":  35, "mag":   0, "skl":  50, "spd":  40, "lck":  35, "def":  30, "res":  20},
 			"caps":     {"hp":  60, "str":  30, "mag":   5, "skl":  34, "spd":  34, "lck":  30, "def":  26, "res":  24},
 			"traits": ["effective_vs_flying"],
 			"abilities": ["hit_and_run"]
@@ -290,7 +290,7 @@
 			"move_type": "foot",
 			"range": [1, 1],
 			"promotion_bonus": {"str": 2, "skl": 3, "spd": 1},
-			"growth":   {"hp":  60, "str":  45, "mag":   0, "skl":  55, "spd":  50, "lck":  45, "def":  15, "res":  30},
+			"growth":   {"hp":  60, "str":  45, "mag":   0, "skl":  50, "spd":  45, "lck":  45, "def":  15, "res":  30},
 			"caps":     {"hp":  55, "str":  28, "mag":   5, "skl":  38, "spd":  38, "lck":  36, "def":  22, "res":  26},
 			"traits": ["pass"],
 			"abilities": ["vanish"]
@@ -308,7 +308,7 @@
 			"move_type": "foot",
 			"range": [1, 1],
 			"promotion_bonus": {"str": 2, "skl": 3, "def": 2},
-			"growth":   {"hp":  70, "str":  50, "mag":   0, "skl":  55, "spd":  50, "lck":  30, "def":  25, "res":  20},
+			"growth":   {"hp":  75, "str":  40, "mag":   0, "skl":  50, "spd":  45, "lck":  30, "def":  25, "res":  20},
 			"caps":     {"hp":  60, "str":  32, "mag":   5, "skl":  38, "spd":  36, "lck":  30, "def":  28, "res":  24},
 			"traits": [],
 			"abilities": ["counter_stance"]
