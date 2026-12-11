@@ -14,6 +14,8 @@ var class_order: Array[String] = []
 var maps: Dictionary = {}               ## id -> map Dictionary
 var test_maps: Array[String] = []       ## map ids listed under "Test maps"
 var challenges: Array = []              ## Array of challenge Dictionaries
+var abilities: Dictionary = {}          ## ability id (String) -> definition (data/abilities.json)
+var statuses: Dictionary = {}           ## status id (String) -> {name, color}
 
 
 func _ready() -> void:
@@ -27,6 +29,9 @@ func reload() -> void:
 	_load_classes()
 	_load_maps()
 	challenges = load_json("challenges.json").get("challenges", [])
+	var ab := load_json("abilities.json")
+	abilities = ab.get("abilities", {})
+	statuses = ab.get("statuses", {})
 
 
 func load_json(rel_path: String) -> Dictionary:

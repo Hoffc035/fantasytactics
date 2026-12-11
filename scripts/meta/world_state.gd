@@ -177,6 +177,9 @@ func apply_battle_result(challenge: Dictionary, result: Dictionary) -> int:
 		if not first_clear:
 			reward = int(challenge.get("repeat_reward_gold", reward / 4))
 		gold += reward
+	var loot := int(result.get("loot_gold", 0))  # Steal, chests
+	gold += loot
+	reward += loot
 	world_day += 1
 	return reward
 

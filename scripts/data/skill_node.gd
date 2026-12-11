@@ -1,7 +1,7 @@
 class_name SkillNode
 extends Resource
-## One node in a unit's skill tree (STUB: stat boosts work, abilities are named but
-## not implemented yet). Modelled on Frontline Tactics' commander trees: each tier of a
+## One node in a unit's skill tree: a stat boost, or an ability (defined in
+## data/abilities.json, run in battle by scripts/battle/abilities.gd). Modelled on Frontline Tactics' commander trees: each tier of a
 ## branch offers a pair of nodes and you may take only one of the pair.
 
 @export var id: StringName
@@ -14,4 +14,4 @@ extends Resource
 @export var requires: Array[StringName] = []  ## needs ANY one of these (previous tier)
 @export var exclusive_group: StringName       ## nodes sharing a group are mutually exclusive
 @export var stat_bonus: Dictionary = {}       ## stat -> flat bonus, e.g. {"str": 2}
-@export var ability: StringName               ## ability id to grant (empty = none)
+@export var ability: StringName               ## ability id from data/abilities.json (empty = none)

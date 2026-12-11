@@ -1,0 +1,115 @@
+{
+	"_comment": "Ability definitions. Skill tree nodes grant an ability by id (SkillNode.ability). kind: passive (always on) or active (a battle menu command). effect picks the code that runs it (scripts/battle/abilities.gd); the other keys are that effect's numbers. New abilities can reuse any effect with different numbers. uses = times per battle (0 = unlimited). range = [min, max] hexes, or leave it out to use the weapon's range.",
+	"abilities": {
+		"cleave": {
+			"name": "Cleave", "kind": "passive", "effect": "splash_on_attack",
+			"splash_pct": 50, "radius": 1,
+			"description": "When it attacks and hits, enemies next to the target take 50% damage."
+		},
+		"rampage": {
+			"name": "Rampage", "kind": "passive", "effect": "refresh_on_kill",
+			"description": "After defeating an enemy on its own turn it can move and act again (once per turn)."
+		},
+		"stand_firm": {
+			"name": "Stand Firm", "kind": "passive", "effect": "stat_if_unmoved",
+			"stats": {"def": 2, "res": 2},
+			"description": "+2 Def and +2 Res while it hasn't moved this turn. Guardians can't swap it out of place."
+		},
+		"last_stand": {
+			"name": "Last Stand", "kind": "passive", "effect": "survive_lethal", "uses": 1,
+			"description": "Survives the first lethal hit of a battle with 1 HP."
+		},
+		"brace": {
+			"name": "Brace", "kind": "passive", "effect": "vantage_vs", "move_type": "mounted",
+			"description": "Strikes first when attacked by a mounted unit."
+		},
+		"guardian": {
+			"name": "Guardian", "kind": "passive", "effect": "intercept", "min_hp_pct": 50,
+			"description": "When an adjacent ally is attacked, swaps places and takes the fight instead (once per enemy turn, needs at least 50% HP)."
+		},
+		"javelin": {
+			"name": "Javelin", "kind": "passive", "effect": "range", "range": [1, 2],
+			"description": "Attacks at range 1-2."
+		},
+		"impale": {
+			"name": "Impale", "kind": "active", "effect": "attack", "uses": 1, "def_mult": 0.5,
+			"description": "Attack that ignores half of the target's Def. Once per battle."
+		},
+		"longshot": {
+			"name": "Longshot", "kind": "passive", "effect": "range", "range": [2, 3],
+			"description": "Bow range becomes 2-3."
+		},
+		"volley": {
+			"name": "Volley", "kind": "active", "effect": "attack", "targets": 2, "single_strike": true, "no_counter": true,
+			"description": "One shot at each of two enemies in range. No counterattacks."
+		},
+		"close_quarters": {
+			"name": "Close Quarters", "kind": "passive", "effect": "range", "range": [1, 2],
+			"description": "Can attack and counter at range 1."
+		},
+		"camouflage": {
+			"name": "Camouflage", "kind": "passive", "effect": "hidden_on", "terrain": ["forest"], "reveal_range": 1,
+			"description": "In a forest, enemies can only target it from an adjacent hex."
+		},
+		"fireball": {
+			"name": "Fireball", "kind": "active", "effect": "attack", "single_strike": true, "no_counter": true,
+			"splash_pct": 50, "radius": 1,
+			"description": "One blast at a target in range; enemies next to it take 50% damage. No counterattack."
+		},
+		"meteor": {
+			"name": "Meteor", "kind": "active", "effect": "attack", "uses": 1, "range": [3, 5], "might_bonus": 5,
+			"single_strike": true, "no_counter": true,
+			"description": "Strike at range 3-5 with +5 might. No counterattack. Once per battle."
+		},
+		"heal": {
+			"name": "Heal", "kind": "active", "effect": "heal", "range": [1, 1], "base": 8, "stat": "mag", "stat_pct": 50, "xp": 12,
+			"description": "Restores 8 + half Mag HP to an adjacent ally."
+		},
+		"blink": {
+			"name": "Blink", "kind": "active", "effect": "teleport", "range": [1, 4], "pre_move": true,
+			"description": "Instead of moving, teleport to any empty hex up to 4 away, then act."
+		},
+		"canto": {
+			"name": "Canto", "kind": "passive", "effect": "canto",
+			"description": "After attacking or using an ability, it can move again with its leftover movement."
+		},
+		"trample": {
+			"name": "Trample", "kind": "passive", "effect": "momentum", "per_hex": 1, "max": 5,
+			"description": "+1 damage per hex moved before attacking this turn (max +5)."
+		},
+		"rescue": {
+			"name": "Rescue", "kind": "active", "effect": "rescue", "range": [1, 1],
+			"description": "Pick up an adjacent ally and carry it, out of harm's way. Use Drop to set it down."
+		},
+		"drop": {
+			"name": "Drop", "kind": "active", "effect": "drop", "range": [1, 1], "hidden": true,
+			"description": "Set the carried ally down on an adjacent empty hex."
+		},
+		"forester": {
+			"name": "Forester", "kind": "passive", "effect": "terrain_cost", "costs": {"forest": 1},
+			"description": "Forest costs 1 movement."
+		},
+		"poison": {
+			"name": "Poison Blade", "kind": "passive", "effect": "poison_on_hit", "damage": 3, "turns": 3,
+			"description": "Hits poison the target: it loses 3 HP at the start of each of its next 3 turns (never below 1)."
+		},
+		"assassinate": {
+			"name": "Assassinate", "kind": "passive", "effect": "lethal_chance", "base": 5, "stat": "skl", "stat_pct": 50,
+			"description": "Each hit has a 5% + half Skl chance to defeat the target outright."
+		},
+		"steal": {
+			"name": "Steal", "kind": "active", "effect": "steal", "range": [1, 1], "requires_faster": true,
+			"gold": 60, "status": "disarmed", "status_turns": 1,
+			"description": "Rob an adjacent slower enemy: take 60 gold and its weapon, so it can't attack or counter until its next turn ends."
+		},
+		"lockpick": {
+			"name": "Lockpick", "kind": "active", "effect": "unlock", "range": [0, 1],
+			"opens": {"door": "floor", "chest": "plain"}, "chest_gold": 150,
+			"description": "Open a door or chest on or next to it. Chests hold 150 gold."
+		}
+	},
+	"statuses": {
+		"poison": {"name": "Poisoned", "color": "#b46ee6"},
+		"disarmed": {"name": "Disarmed", "color": "#e6c06e"}
+	}
+}

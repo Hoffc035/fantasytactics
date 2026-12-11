@@ -14,6 +14,7 @@ func _ready() -> void:
 	_test_progression()
 	_test_world_map()
 	await _test_world_scene()
+	preload("res://tools/ability_tests.gd").new().run(check)
 	print("SMOKE TEST %s (%d failure(s))" % ["PASSED" if failures == 0 else "FAILED", failures])
 	get_tree().quit(1 if failures > 0 else 0)
 
@@ -59,16 +60,9 @@ func _play_map(id: String) -> void:
 			var mode := u.ai_mode
 			if team == BattleState.PLAYER_TEAM:
 				u.ai_mode = "aggressive"
-			var plan := EnemyAI.plan(s, u)
+			for r in EnemyAI.run_unit(s, u):
+				check(r.get("ok", false), "%s action ok: %s" % [id, r.get("error", "")])
 			u.ai_mode = mode
-			if plan["move_to"] != u.pos:
-				var r := s.apply_action({"type": "move", "unit": u.id, "to": plan["move_to"]})
-				check(r.get("ok", false), "%s move ok" % id)
-			if int(plan["target"]) >= 0:
-				var r2 := s.apply_action({"type": "attack", "unit": u.id, "target": plan["target"]})
-				check(r2.get("ok", false), "%s attack ok: %s" % [id, r2.get("error", "")])
-			else:
-				s.apply_action({"type": "wait", "unit": u.id})
 		if s.winner < 0:
 			s.apply_action({"type": "end_phase"})
 	for u in s.units:

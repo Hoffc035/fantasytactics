@@ -24,20 +24,36 @@ static func is_effective(att: BattleUnit, tgt: BattleUnit) -> bool:
 
 
 ## One strike from `att` against `tgt` standing on `tgt_pos`.
-## Returns {"dmg", "hit", "crit", "tri", "effective"}.
-static func strike(state: BattleState, att: BattleUnit, tgt: BattleUnit, tgt_pos: Vector2i) -> Dictionary:
+## `opts` (all optional): att_pos (where the attacker stands), initiator (true when `att`
+## started the fight), might_bonus, def_mult (ability numbers, see data/abilities.json).
+## Returns {"dmg", "hit", "crit", "tri", "effective", "lethal"}.
+static func strike(state: BattleState, att: BattleUnit, tgt: BattleUnit, tgt_pos: Vector2i, opts: Dictionary = {}) -> Dictionary:
 	var r: Dictionary = GameData.rules
 	var w: Dictionary = att.weapon()
 	var tw: Dictionary = tgt.weapon()
 	var tri := triangle(w, tw)
 	var magic := str(w.get("damage", "physical")) == "magic"
 	var terr: TerrainDef = state.terrain_at(tgt_pos)
-	var might := int(w.get("might", 0))
+	var might := int(w.get("might", 0)) + int(opts.get("might_bonus", 0))
 	var eff := is_effective(att, tgt)
 	if eff:
 		might *= int(r.get("effective_multiplier", 2))
 	var power := (att.stat("mag") if magic else att.stat("str")) + might + tri * int(r.get("triangle_damage", 1))
-	var defense := (tgt.stat("res") if magic else tgt.stat("def")) + terr.defense
+	# Trample: bonus for hexes moved this turn before starting the fight.
+	if bool(opts.get("initiator", false)):
+		var att_pos: Vector2i = opts.get("att_pos", att.pos)
+		for d in att.defs_with_effect("momentum"):
+			var hexes := HexGrid.distance(att.turn_start_pos, att_pos)
+			power += mini(hexes * int(d.get("per_hex", 1)), int(d.get("max", 5)))
+	var def_stat := "res" if magic else "def"
+	var base_def := tgt.stat(def_stat)
+	# Stand Firm: defender bonus while it hasn't moved this turn.
+	if tgt_pos == tgt.turn_start_pos:
+		for d in tgt.defs_with_effect("stat_if_unmoved"):
+			base_def += int(d.get("stats", {}).get(def_stat, 0))
+	if opts.has("def_mult"):
+		base_def = int(floor(base_def * float(opts["def_mult"])))
+	var defense := base_def + terr.defense
 	var hit := int(w.get("hit", 80)) + att.stat("skl") * 2 + att.stat("lck") / 2 + tri * int(r.get("triangle_hit", 15))
 	var avoid := tgt.stat("spd") * 2 + tgt.stat("lck") + terr.avoid
 	var crit := int(w.get("crit", 0)) + att.stat("skl") / 2 - tgt.stat("lck")
@@ -47,30 +63,57 @@ static func strike(state: BattleState, att: BattleUnit, tgt: BattleUnit, tgt_pos
 		"crit": clampi(crit, 0, 100),
 		"tri": tri,
 		"effective": eff,
+		"lethal": lethal_chance(att),
 	}
 
 
-static func can_counter(tgt: BattleUnit, att_pos: Vector2i) -> bool:
-	var d := HexGrid.distance(tgt.pos, att_pos)
-	return tgt.is_alive() and d >= tgt.range_min() and d <= tgt.range_max()
+## Assassinate: % chance per hit to defeat the target outright.
+static func lethal_chance(u: BattleUnit) -> int:
+	var c := 0
+	for d in u.defs_with_effect("lethal_chance"):
+		c += int(d.get("base", 0)) + u.stat(str(d.get("stat", "skl"))) * int(d.get("stat_pct", 50)) / 100
+	return clampi(c, 0, 100)
+
+
+static func can_counter(tgt: BattleUnit, att_pos: Vector2i, tgt_pos: Vector2i = Vector2i(-9999, -9999)) -> bool:
+	if tgt_pos == Vector2i(-9999, -9999):
+		tgt_pos = tgt.pos
+	var d := HexGrid.distance(tgt_pos, att_pos)
+	return tgt.is_alive() and not tgt.has_status("disarmed") and d >= tgt.range_min() and d <= tgt.range_max()
 
 
 static func doubles(a: BattleUnit, b: BattleUnit) -> bool:
 	return a.stat("spd") >= b.stat("spd") + int(GameData.rules.get("double_threshold", 4))
 
 
-## Preview of a fight if `att` attacks `tgt` from `att_pos`.
-static func forecast(state: BattleState, att: BattleUnit, tgt: BattleUnit, att_pos: Vector2i) -> Dictionary:
+## Brace: the defender strikes first against this attacker.
+static func has_vantage(tgt: BattleUnit, att: BattleUnit) -> bool:
+	for d in tgt.defs_with_effect("vantage_vs"):
+		if String(att.move_type()) == str(d.get("move_type", "")):
+			return true
+	return false
+
+
+## Preview of a fight if `att` attacks `tgt` from `att_pos`. `opts` as in strike(), plus
+## single_strike / no_counter, and tgt_pos (where the defender will stand, for Guardian).
+static func forecast(state: BattleState, att: BattleUnit, tgt: BattleUnit, att_pos: Vector2i, opts: Dictionary = {}) -> Dictionary:
+	var tgt_pos: Vector2i = opts.get("tgt_pos", tgt.pos)
+	var ao := opts.duplicate()
+	ao["att_pos"] = att_pos
+	ao["initiator"] = true
 	var f := {
-		"att": strike(state, att, tgt, tgt.pos),
-		"att_count": 2 if doubles(att, tgt) else 1,
-		"counter": can_counter(tgt, att_pos),
+		"att": strike(state, att, tgt, tgt_pos, ao),
+		"att_count": 2 if doubles(att, tgt) and not bool(opts.get("single_strike", false)) else 1,
+		"counter": not bool(opts.get("no_counter", false)) and can_counter(tgt, att_pos, tgt_pos),
 		"def": {},
 		"def_count": 0,
+		"vantage": false,
+		"poison": not att.defs_with_effect("poison_on_hit").is_empty(),
 	}
 	if f["counter"]:
-		f["def"] = strike(state, tgt, att, att_pos)
+		f["def"] = strike(state, tgt, att, att_pos, {"att_pos": tgt_pos})
 		f["def_count"] = 2 if doubles(tgt, att) else 1
+		f["vantage"] = has_vantage(tgt, att)
 	return f
 
 
@@ -81,12 +124,16 @@ static func roll_hit(state: BattleState, chance: int) -> bool:
 	return state.rng.randi_range(0, 99) < chance
 
 
-## Run the fight. Applies damage and returns
-## {"strikes": [{by, target, hit, crit, dmg}], "att_died", "def_died"}.
-static func resolve(state: BattleState, att: BattleUnit, tgt: BattleUnit) -> Dictionary:
-	var f := forecast(state, att, tgt, att.pos)
-	var order: Array = [[att, tgt, f["att"]]]
-	if f["counter"]:
+## Run the fight. Applies damage (through BattleState.damage_unit, so Last Stand works)
+## and on-hit abilities, and returns
+## {"strikes": [{by, target, hit, crit, dmg, lethal, saved, poisoned}], "att_died", "def_died"}.
+static func resolve(state: BattleState, att: BattleUnit, tgt: BattleUnit, opts: Dictionary = {}) -> Dictionary:
+	var f := forecast(state, att, tgt, att.pos, opts)
+	var order: Array = []
+	if f["counter"] and f["vantage"]:
+		order.append([tgt, att, f["def"]])
+	order.append([att, tgt, f["att"]])
+	if f["counter"] and not f["vantage"]:
 		order.append([tgt, att, f["def"]])
 	if int(f["att_count"]) > 1:
 		order.append([att, tgt, f["att"]])
@@ -101,12 +148,23 @@ static func resolve(state: BattleState, att: BattleUnit, tgt: BattleUnit) -> Dic
 			break
 		var hit := roll_hit(state, int(s["hit"]))
 		var crit := hit and state.rng.randi_range(0, 99) < int(s["crit"])
+		var lethal := hit and int(s["lethal"]) > 0 and state.rng.randi_range(0, 99) < int(s["lethal"])
 		var dmg := 0
+		var saved := false
+		var poisoned := false
 		if hit:
 			dmg = int(s["dmg"]) * (int(GameData.rules.get("crit_multiplier", 3)) if crit else 1)
-			dmg = mini(dmg, b.hp)
-			b.hp -= dmg
-		strikes.append({"by": a.id, "target": b.id, "hit": hit, "crit": crit, "dmg": dmg})
+			if lethal:
+				dmg = b.hp
+			var dr := state.damage_unit(b, dmg)
+			dmg = int(dr["dmg"])
+			saved = bool(dr["saved"])
+			if b.is_alive():
+				for pd in a.defs_with_effect("poison_on_hit"):
+					state.add_status(b, "poison", int(pd.get("turns", 3)), {"damage": int(pd.get("damage", 3))})
+					poisoned = true
+		strikes.append({"by": a.id, "target": b.id, "hit": hit, "crit": crit, "dmg": dmg,
+			"lethal": lethal, "saved": saved, "poisoned": poisoned})
 	return {"strikes": strikes, "att_died": not att.is_alive(), "def_died": not tgt.is_alive()}
 
 

@@ -169,7 +169,10 @@ func _refresh_unit() -> void:
 	txt += "Move %d (%s)   Weapon %s   Battles %d   Kills %d" % [c.move + r.move_bonus(), c.move_type, str(c.weapon_data().get("name", c.weapon)), r.battles, r.kills]
 	var abil := r.abilities()
 	if not abil.is_empty():
-		txt += "\nAbilities: " + ", ".join(abil)
+		var names: Array[String] = []
+		for a in abil:
+			names.append(str(GameData.abilities.get(String(a), {}).get("name", a)))
+		txt += "\nAbilities: " + ", ".join(names)
 	detail_label.text = txt
 
 	var tree := r.skill_tree()

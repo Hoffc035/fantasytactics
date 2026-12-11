@@ -3,9 +3,9 @@ extends Control
 ## side panel UI in code (placeholder UI; swap for designed scenes later).
 ##
 ## Controls: left-click a blue unit to see its range, left-click a blue cell to move,
-## then pick Attack or Wait. Right-click (or Esc) cancels / undoes the move.
+## then pick Attack, an ability, or Wait. Right-click (or Esc) cancels / undoes the move.
 
-enum Mode { IDLE, SELECTED, MENU, TARGETING, BUSY, OVER }
+enum Mode { IDLE, SELECTED, MENU, TARGETING, ABILITY, CANTO, BUSY, OVER }
 
 const STEP_TIME := 0.07   ## seconds per hex when a unit walks
 const AI_PAUSE := 0.35
@@ -15,6 +15,8 @@ var mode: Mode = Mode.IDLE
 var selected: BattleUnit = null
 var reach: Dictionary = {}
 var show_danger := false
+var ability: StringName = &""   ## active ability being aimed (Mode.ABILITY)
+var chosen: Array = []          ## unit targets picked so far (Volley picks two)
 
 var board: BoardView
 var title_label: Label
@@ -180,17 +182,27 @@ func _on_cell_clicked(cell: Vector2i, button: int) -> void:
 			var t := state.unit_at(cell)
 			if t and board.target_cells.has(cell):
 				_attack(t)
+		Mode.ABILITY:
+			if board.target_cells.has(cell):
+				_pick_ability_target(cell)
+		Mode.CANTO:
+			if reach["dest"].has(cell):
+				_canto_move(cell)
 
 
 func _on_cell_hovered(cell: Vector2i) -> void:
 	_show_info(cell)
-	if mode == Mode.SELECTED and reach["dest"].has(cell):
+	if (mode == Mode.SELECTED or mode == Mode.CANTO) and reach["dest"].has(cell):
 		board.path = Pathfinder.path_to(reach["prev"], selected.pos, cell)
 		board.queue_redraw()
 	elif mode == Mode.TARGETING:
 		var t := state.unit_at(cell)
 		if t and board.target_cells.has(cell):
 			_show_forecast(selected, t)
+	elif mode == Mode.ABILITY:
+		var t := state.unit_at(cell)
+		if t and board.target_cells.has(cell):
+			_show_ability_preview(t)
 
 
 func _cancel() -> void:
@@ -202,6 +214,13 @@ func _cancel() -> void:
 			_select(selected)
 		Mode.TARGETING:
 			_open_menu()
+		Mode.ABILITY:
+			if selected.moved:
+				_open_menu()
+			else:
+				_select(selected)
+		Mode.CANTO:
+			_wait()
 
 
 # --- Player flow -------------------------------------------------------------
@@ -215,7 +234,12 @@ func _select(u: BattleUnit) -> void:
 	board.move_cells = reach["dest"]
 	board.attack_cells = Pathfinder.attack_cells(state, u, reach["dest"])
 	forecast_label.text = ""
-	_set_actions([])
+	# Abilities used instead of moving (Blink).
+	var actions: Array = []
+	for ab in u.active_abilities():
+		if bool(Abilities.def(ab).get("pre_move", false)) and _ability_usable(u, ab):
+			actions.append([_ability_label(u, ab), _begin_ability.bind(ab)])
+	_set_actions(actions)
 	_refresh()
 
 
@@ -249,6 +273,9 @@ func _open_menu() -> void:
 	var targets := state.targets_from(selected, selected.pos)
 	if not targets.is_empty():
 		actions.append(["Attack", _begin_targeting])
+	for ab in selected.active_abilities():
+		if not bool(Abilities.def(ab).get("pre_move", false)) and _ability_usable(selected, ab):
+			actions.append([_ability_label(selected, ab), _begin_ability.bind(ab)])
 	actions.append(["Wait", _wait])
 	actions.append(["Cancel move", _cancel])
 	_set_actions(actions)
@@ -281,6 +308,145 @@ func _attack(t: BattleUnit) -> void:
 	board.clear_overlays()
 	var res := state.apply_action({"type": "attack", "unit": u.id, "target": t.id})
 	await _show_combat(res)
+	_after_offense(u, res)
+
+
+# --- Abilities ---------------------------------------------------------------
+
+func _ability_usable(u: BattleUnit, ab: StringName) -> bool:
+	if Abilities.block_reason(state, u, ab) != "":
+		return false
+	var tg := Abilities.targets(state, u, ab, u.pos)
+	return not (tg["units"].is_empty() and tg["cells"].is_empty())
+
+
+func _ability_label(u: BattleUnit, ab: StringName) -> String:
+	var left := u.uses_left(ab)
+	return Abilities.display_name(ab) + ("  (%d left)" % left if left > 0 else "")
+
+
+func _begin_ability(ab: StringName) -> void:
+	ability = ab
+	chosen = []
+	mode = Mode.ABILITY
+	_mark_ability_targets()
+	var verb := "a hex" if Abilities.targets_cells(ab) else ("up to %d targets" % Abilities.target_count(ab) if Abilities.target_count(ab) > 1 else "a target")
+	forecast_label.text = "[b]%s[/b]: %s\n[color=#ffd75e]Pick %s (right-click to go back).[/color]" % [
+		Abilities.display_name(ab), Abilities.description(ab), verb]
+	_set_actions([["Back", _cancel]])
+
+
+func _mark_ability_targets() -> void:
+	board.clear_overlays()
+	board.selected_id = selected.id
+	var tg := Abilities.targets(state, selected, ability, selected.pos)
+	for t in tg["units"]:
+		if not chosen.has(t):
+			board.target_cells[t.pos] = true
+	for c in tg["cells"]:
+		board.target_cells[c] = true
+	var rng := Abilities.range_of(selected, ability)
+	if Abilities.effect(ability) != "teleport":
+		for q in HexGrid.ring_range(selected.pos, rng.x, rng.y):
+			if state.in_bounds(q) and not board.target_cells.has(q):
+				board.attack_cells[q] = true
+	board.queue_redraw()
+
+
+func _pick_ability_target(cell: Vector2i) -> void:
+	if Abilities.targets_cells(ability):
+		_fire_ability({"cell": cell})
+		return
+	var t := state.unit_at(cell)
+	if t == null or chosen.has(t):
+		return
+	chosen.append(t)
+	var remaining := 0
+	for o in Abilities.targets(state, selected, ability, selected.pos)["units"]:
+		if not chosen.has(o):
+			remaining += 1
+	if chosen.size() >= Abilities.target_count(ability) or remaining == 0:
+		_fire_ability({})
+		return
+	_mark_ability_targets()
+	forecast_label.text = "[b]%s[/b]: %d of %d picked. Pick another, or fire now." % [
+		Abilities.display_name(ability), chosen.size(), Abilities.target_count(ability)]
+	_set_actions([["Fire now", _fire_ability.bind({})], ["Back", _cancel]])
+
+
+func _fire_ability(extra: Dictionary) -> void:
+	var u := selected
+	var action := {"type": "ability", "unit": u.id, "ability": ability}
+	var ids: Array = []
+	for t in chosen:
+		ids.append(t.id)
+	action["targets"] = ids
+	action["cell"] = extra.get("cell", Vector2i(-1, -1))
+	var from := u.pos
+	var res := state.apply_action(action)
+	if not res.get("ok", false):
+		_on_log("[color=#ff7d7d]%s[/color]" % res.get("error", "Can't do that"))
+		return
+	mode = Mode.BUSY
+	_set_actions([])
+	board.clear_overlays()
+	if res.get("teleport", false):
+		board.add_float(from, "Blink", Color(0.7, 0.85, 1.0))
+		_refresh()
+		await get_tree().create_timer(0.25).timeout
+		_open_menu()
+		return
+	await _show_combat(res)
+	_after_offense(u, res)
+
+
+func _show_ability_preview(t: BattleUnit) -> void:
+	match Abilities.effect(ability):
+		"attack":
+			_show_forecast(selected, t, Abilities.attack_opts(ability))
+		"heal":
+			var d := Abilities.def(ability)
+			var amount := int(d.get("base", 8)) + selected.stat(str(d.get("stat", "mag"))) * int(d.get("stat_pct", 50)) / 100
+			forecast_label.text = "[b]Heal[/b] %s: +%d HP (%d/%d)" % [t.display_name, mini(amount, t.max_hp() - t.hp), t.hp, t.max_hp()]
+		"steal":
+			forecast_label.text = "[b]Steal[/b] from %s: +%d gold, and it can't attack or counter until its turn ends." % [
+				t.display_name, int(Abilities.def(ability).get("gold", 0))]
+		"rescue":
+			forecast_label.text = "[b]Rescue[/b] %s: carry it until you Drop it." % t.display_name
+
+
+## After an attack or ability: Rampage frees the unit again, Canto lets it move on.
+func _after_offense(u: BattleUnit, res: Dictionary) -> void:
+	if _check_over():
+		return
+	if res.get("refresh", false) and u.is_on_map():
+		_deselect()
+		_select(u)
+		return
+	if res.get("canto", false) and u.is_on_map():
+		selected = u
+		mode = Mode.CANTO
+		reach = state.reachable(u)
+		board.clear_overlays()
+		board.selected_id = u.id
+		board.move_cells = reach["dest"]
+		forecast_label.text = "[color=#ffd75e]Canto: move %d more (right-click to stay).[/color]" % u.canto_move
+		_set_actions([["Wait", _wait]])
+		_refresh()
+		return
+	_after_player_action()
+
+
+func _canto_move(cell: Vector2i) -> void:
+	var u := selected
+	var from := u.pos
+	var res := state.apply_action({"type": "move", "unit": u.id, "to": cell})
+	if not res.get("ok", false):
+		return
+	mode = Mode.BUSY
+	board.clear_overlays()
+	_set_actions([])
+	await _animate_path(u, res["path"], from)
 	_after_player_action()
 
 
@@ -310,21 +476,9 @@ func _run_enemy_phase() -> void:
 	_refresh()
 	await get_tree().create_timer(AI_PAUSE).timeout
 	for u in state.units_of(BattleState.ENEMY_TEAM):
-		if not u.is_alive() or state.winner >= 0:
+		if not u.is_on_map() or state.winner >= 0:
 			continue
-		var plan := EnemyAI.plan(state, u)
-		var from := u.pos
-		if plan["move_to"] != u.pos:
-			var res := state.apply_action({"type": "move", "unit": u.id, "to": plan["move_to"]})
-			if res.get("ok", false):
-				await _animate_path(u, res["path"], from)
-		if int(plan["target"]) >= 0:
-			board.selected_id = u.id
-			var res2 := state.apply_action({"type": "attack", "unit": u.id, "target": plan["target"]})
-			await _show_combat(res2)
-			board.selected_id = -1
-		else:
-			state.apply_action({"type": "wait", "unit": u.id})
+		await _run_enemy_unit(u)
 		_refresh()
 		if _check_over():
 			return
@@ -332,6 +486,46 @@ func _run_enemy_phase() -> void:
 	end_turn_btn.disabled = false
 	mode = Mode.IDLE
 	_refresh()
+
+
+## One enemy's turn with animation; mirrors EnemyAI.run_unit().
+func _run_enemy_unit(u: BattleUnit) -> void:
+	for _i in range(6):  # Rampage can grant extra actions
+		if state.winner >= 0 or not u.is_on_map() or u.done:
+			return
+		var plan := EnemyAI.plan(state, u)
+		var from := u.pos
+		if plan["blink"]:
+			state.apply_action({"type": "ability", "unit": u.id, "ability": u.ability_with_effect("teleport"), "cell": plan["move_to"]})
+			board.add_float(from, "Blink", Color(0.7, 0.85, 1.0))
+			_refresh()
+			await get_tree().create_timer(0.25).timeout
+		elif plan["move_to"] != u.pos:
+			var res := state.apply_action({"type": "move", "unit": u.id, "to": plan["move_to"]})
+			if res.get("ok", false):
+				await _animate_path(u, res["path"], from)
+		if plan["action"].is_empty():
+			state.apply_action({"type": "wait", "unit": u.id})
+			return
+		board.selected_id = u.id
+		var res2 := state.apply_action(plan["action"])
+		await _show_combat(res2)
+		board.selected_id = -1
+		if not res2.get("ok", false):
+			state.apply_action({"type": "wait", "unit": u.id})
+			return
+		if res2.get("refresh", false):
+			continue
+		if res2.get("canto", false):
+			var c := EnemyAI.plan_canto(state, u)
+			if c["move_to"] != u.pos:
+				var from2 := u.pos
+				var res3 := state.apply_action({"type": "move", "unit": u.id, "to": c["move_to"]})
+				if res3.get("ok", false):
+					await _animate_path(u, res3["path"], from2)
+			else:
+				state.apply_action({"type": "wait", "unit": u.id})
+		return
 
 
 # --- Presentation ------------------------------------------------------------
@@ -346,14 +540,32 @@ func _animate_path(u: BattleUnit, path: Array, _from: Vector2i) -> void:
 
 
 func _show_combat(res: Dictionary) -> void:
+	for e in res.get("events", []):
+		if str(e.get("text", "")) in ["Guard!"]:
+			board.add_float(e["cell"], e["text"], Color(str(e.get("color", "#ffffff"))))
+			_refresh()
+			await get_tree().create_timer(0.4).timeout
 	for s in res.get("strikes", []):
 		var tgt := state.unit_by_id(int(s["target"]))
 		if s["hit"]:
-			board.add_float(tgt.pos, ("CRIT %d" if s["crit"] else "-%d") % s["dmg"], Color(1, 0.4, 0.3) if s["crit"] else Color.WHITE)
+			var txt: String = ("CRIT %d" if s["crit"] else "-%d") % s["dmg"]
+			if s.get("lethal", false):
+				txt = "ASSASSINATE"
+			board.add_float(tgt.pos, txt, Color(1, 0.4, 0.3) if s["crit"] or s.get("lethal", false) else Color.WHITE)
 		else:
 			board.add_float(tgt.pos, "Miss", Color(0.7, 0.85, 1.0))
 		_refresh()
-		await get_tree().create_timer(0.45).timeout
+		await get_tree().create_timer(0.3 if s.get("splash", false) else 0.45).timeout
+		if s.get("saved", false):
+			board.add_float(tgt.pos, "LAST STAND", Color(1, 0.85, 0.3))
+			await get_tree().create_timer(0.45).timeout
+		if s.get("poisoned", false):
+			board.add_float(tgt.pos, "Poisoned", Color(0.7, 0.43, 0.9))
+	for e in res.get("events", []):
+		if not str(e.get("text", "")) in ["Guard!"]:
+			board.add_float(e["cell"], e["text"], Color(str(e.get("color", "#ffffff"))))
+			_refresh()
+			await get_tree().create_timer(0.45).timeout
 	for lu in res.get("level_ups", []):
 		var u := state.unit_by_id(int(lu["unit"]))
 		board.add_float(u.pos, "LEVEL UP!", Color(1, 0.85, 0.3))
@@ -385,25 +597,51 @@ func _unit_text(u: BattleUnit) -> String:
 	txt += "Weapon: %s (Mt %d Hit %d)" % [str(w.get("name", "?")), int(w.get("might", 0)), int(w.get("hit", 0))]
 	if u.record:
 		txt += "\nXP %d/%d" % [u.record.xp, int(GameData.rules.get("xp", {}).get("per_level", 100))]
+	if not u.abilities.is_empty():
+		var names: Array[String] = []
+		for ab in u.abilities:
+			var left := u.uses_left(ab)
+			names.append(Abilities.display_name(ab) + (" (used)" if left == 0 else ""))
+		txt += "\nAbilities: " + ", ".join(names)
+	for st in u.statuses:
+		var sd: Dictionary = GameData.statuses.get(st, {})
+		txt += "\n[color=%s]%s (%d turn(s))[/color]" % [str(sd.get("color", "#ffffff")), str(sd.get("name", st)), int(u.statuses[st]["turns"])]
+	if u.carrying >= 0:
+		txt += "\nCarrying %s" % state.unit_by_id(u.carrying).display_name
 	if u.team != BattleState.PLAYER_TEAM:
 		txt += "\nAI: %s" % u.ai_mode
 	return txt
 
 
-func _show_forecast(att: BattleUnit, tgt: BattleUnit) -> void:
-	var f := Combat.forecast(state, att, tgt, att.pos)
+func _show_forecast(att: BattleUnit, tgt: BattleUnit, opts: Dictionary = {}) -> void:
+	var o := opts.duplicate()
+	var header := "[b]Forecast[/b]"
+	if opts.has("ability"):
+		header = "[b]%s[/b]" % Abilities.display_name(opts["ability"])
+	var guard := state.guard_redirect(att, tgt)
+	if guard != null:
+		header += "\n[color=#9fd0ff]%s will step in to guard %s.[/color]" % [guard.display_name, tgt.display_name]
+		o["tgt_pos"] = tgt.pos
+		tgt = guard
+	var f := Combat.forecast(state, att, tgt, att.pos, o)
 	var a: Dictionary = f["att"]
 	var tri_txt := {1: " [color=#7dff7d](triangle +)[/color]", -1: " [color=#ff7d7d](triangle -)[/color]", 0: ""}
-	var txt := "[b]Forecast[/b]\n"
-	txt += "%s: Dmg %d%s  Hit %d%%  Crit %d%%%s%s\n" % [att.display_name, a["dmg"], " x2" if int(f["att_count"]) > 1 else "",
-		a["hit"], a["crit"], tri_txt[int(a["tri"])], " [color=#ffd75e](effective)[/color]" if a["effective"] else ""]
+	var txt := header + "\n"
+	txt += "%s: Dmg %d%s  Hit %d%%  Crit %d%%%s%s%s\n" % [att.display_name, a["dmg"], " x2" if int(f["att_count"]) > 1 else "",
+		a["hit"], a["crit"], tri_txt[int(a["tri"])], " [color=#ffd75e](effective)[/color]" if a["effective"] else "",
+		("  Kill %d%%" % a["lethal"]) if int(a["lethal"]) > 0 else ""]
 	if f["counter"]:
 		var d: Dictionary = f["def"]
-		txt += "%s: Dmg %d%s  Hit %d%%  Crit %d%%%s%s\n" % [tgt.display_name, d["dmg"], " x2" if int(f["def_count"]) > 1 else "",
-			d["hit"], d["crit"], tri_txt[int(d["tri"])], " [color=#ffd75e](effective)[/color]" if d["effective"] else ""]
+		txt += "%s: Dmg %d%s  Hit %d%%  Crit %d%%%s%s%s\n" % [tgt.display_name, d["dmg"], " x2" if int(f["def_count"]) > 1 else "",
+			d["hit"], d["crit"], tri_txt[int(d["tri"])], " [color=#ffd75e](effective)[/color]" if d["effective"] else "",
+			" [color=#ffd75e](strikes first)[/color]" if f["vantage"] else ""]
 	else:
 		txt += "%s can't counter.\n" % tgt.display_name
-	txt += "[i]Click the target to attack.[/i]"
+	if f["poison"]:
+		txt += "[color=#b46ee6]Hits poison.[/color]\n"
+	if int(o.get("splash_pct", 0)) > 0 or not att.defs_with_effect("splash_on_attack").is_empty():
+		txt += "Splash hits enemies next to the target.\n"
+	txt += "[i]Click the target to confirm.[/i]"
 	forecast_label.text = txt
 
 

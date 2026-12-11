@@ -27,14 +27,15 @@ battles (Raid the Hideout, Greywood Ambush).
 
 ### Battle controls
 - Left-click a blue unit to show its move range (blue) and attack range (red).
-- Left-click a blue hex to move there, then choose **Attack** or **Wait**.
+- Left-click a blue hex to move there, then choose **Attack**, an **ability**, or **Wait**. Click the unit's own hex to act without moving.
+- Abilities used instead of moving (Blink) appear as soon as you select the unit.
 - In Attack mode, hover an enemy for the combat forecast, click to attack.
 - Right-click or Esc cancels (and undoes a move you haven't confirmed).
 - **Enemy range** toggles the danger zone. **End turn** hands over to the enemy (it also ends by itself once every unit has acted).
 
 ### Smoke test
 `godot --headless --path . res://tools/smoke_test.tscn` plays every map AI-vs-AI and checks hex math,
-skill trees, XP and save/load. It prints `SMOKE TEST PASSED`.
+skill trees, XP, save/load, and every ability (`tools/ability_tests.gd`). It prints `SMOKE TEST PASSED`.
 
 ### Balance simulator
 `godot --headless --path . res://tools/balance_sim.tscn` (add `-- quick` for a faster, noisier run) prints
@@ -54,9 +55,10 @@ data/                      All tuning lives here (JSON + .tres), no code changes
   maps/*.json + index.json map rows (one character per hex), spawns, enemy units and AI modes
   challenges.json          world challenges, unlock chain, enemy level bonus, rewards
   world_map.json           world map places, roads, recruit costs, loot, decor (placeholder art)
+  abilities.json           every skill tree ability: kind, effect and its numbers
 scripts/core/              HexGrid (odd-r offset hex math), Pathfinder (Dijkstra move range, AI distance field)
 scripts/data/              TerrainDef, UnitClassDef, SkillTree, SkillNode resources
-scripts/battle/            BattleState (rules), Combat, EnemyAI, BattleUnit, BoardView (drawing), battle_scene (UI)
+scripts/battle/            BattleState (rules), Combat, Abilities, EnemyAI, BattleUnit, BoardView (drawing), battle_scene (UI)
 scripts/meta/              UnitRecord (persistent unit), WorldState, WorldMap (map rules), SaveSystem, CoopSession (stub)
 scripts/autoload/          GameData (loads data/), Session (world + scene flow + autosave)
 scripts/world/             world map screen, WorldMapView (drawing, pan/zoom), PartyScreen (roster, party, skill trees)
@@ -73,11 +75,32 @@ scripts/world/             world map screen, WorldMapView (drawing, pan/zoom), P
 - **XP**: 10 per hit, 30 per kill, adjusted by level difference; 100 XP per level; growths rolled per stat; 1 skill point per level.
 - **Enemy AI** modes per unit: `aggressive` (advance and attack), `guard` (attack only what it can reach), `hold` (never moves).
 
+## Abilities
+
+Skill tree nodes either boost stats or grant an ability. Abilities are defined in `data/abilities.json`:
+`kind` is `passive` (always on) or `active` (a battle menu command), `effect` picks the code that runs it,
+and the remaining keys are that effect's numbers (damage %, range, uses per battle...). To add a new ability,
+add an entry that reuses an effect and point a `SkillNode.ability` at its id. The effects are listed at the top
+of `scripts/battle/abilities.gd`.
+
+| Class | Abilities |
+|---|---|
+| Warrior | Cleave (50% splash on neighbours), Rampage (act again after a kill, once per turn), Stand Firm (+2 Def/Res while unmoved), Last Stand (survive one lethal hit) |
+| Spearman | Brace (strike first vs mounted), Guardian (swap in to take a hit for an adjacent ally), Javelin (range 1-2), Impale (ignore half Def, once) |
+| Archer | Longshot (range 2-3), Volley (one shot at two targets, no counters), Close Quarters (range 1), Camouflage (in forest only adjacent foes can target it) |
+| Mage | Fireball (splash, no counter), Meteor (range 3-5, +5 might, once), Heal (8 + Mag/2 to an adjacent ally), Blink (teleport 4 instead of moving) |
+| Cavalry | Canto (move again with leftover movement), Trample (+1 damage per hex moved, max 5), Rescue / Drop (carry an ally), Forester (forest costs 1) |
+| Thief | Poison Blade (3 HP a turn for 3 turns, never lethal), Assassinate (5% + Skl/2 instant kill per hit), Steal (60 gold + disarm a slower foe), Lockpick (doors and chests) |
+
+Gold from Steal and chests is added to the world purse after the battle. Map files can also hand abilities
+straight to a unit with `"abilities": ["canto", ...]` (the **Ability Sandbox** test map gives your side all 24).
+The enemy AI uses passives, attack abilities (Impale and Meteor only when they should kill), Heal, Blink and Canto;
+it never uses Rescue, Steal or Lockpick.
+
 ## What is placeholder
 
 - All art: units are coloured shapes with a class letter (blue = yours, red = enemy); terrain is flat coloured hexes with simple glyphs.
 - All UI is built in code with the default theme. No sound, no animations beyond sliding units and floating numbers.
-- **Skill trees are stubs**: stat-boost nodes work and change stats in battle; ability nodes (Cleave, Canto, Heal, Steal, ...) are recorded but do nothing yet.
 - **World map** art is placeholder (parchment, shapes, simple decor drawn in code from `world_map.json`). The day counter only moves after battles.
 - **Co-op** is a stub (`CoopSession`). The battle code is shaped for lockstep: every input is a plain action Dictionary through `BattleState.apply_action()`, battles take an RNG seed, and units carry an `owner` slot so several players can share a team. On the world map, parties are stored per player slot
   (`WorldState.parties`) and all map rules are pure functions in `WorldMap`, so a host can run them for everyone.
